@@ -1,0 +1,663 @@
+/* Inside the Mind: card table.
+   You shouldn't need to edit this file. All the words on the page come from
+   SITE in the "EDIT YOUR TEXT HERE" box at the top of index.html. */
+
+(function () {
+  'use strict';
+
+  /* ---------- 0. Check the settings in index.html ---------- */
+
+  if (typeof SITE === 'undefined' || !SITE || !Array.isArray(SITE.cards) || SITE.cards.length === 0) {
+    document.body.innerHTML =
+      '<div class="setup-error" role="alert"><h1>The cards could not be dealt</h1>' +
+      '<p>There is probably a typo in the “EDIT YOUR TEXT HERE” box at the top of index.html. ' +
+      'Check that every line still has both of its quote marks and its comma, then reload the page.</p></div>';
+    return;
+  }
+
+  const cfg = SITE;
+  const cards = cfg.cards;
+  const total = cards.length;
+  const L = Object.assign({
+    deckButton: 'Deal the cards',
+    dealHint: 'Click the deck to deal the cards',
+    dealHintTouch: 'Tap the deck to deal the cards',
+    pickHint: 'Click a card to read it',
+    pickHintTouch: 'Tap a card to read it',
+    gather: 'Gather the cards',
+    readCounter: '{read} of {total} read',
+    cardLabel: 'Card {n} of {total}',
+    readMark: 'read',
+    previous: 'Previous card',
+    next: 'Next card',
+    close: 'Close'
+  }, cfg.labels || {});
+  const backSrc = cfg.cardBack || 'cards/12.png';
+
+  /* ---------- 1. Handy bits ---------- */
+
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const canHover = window.matchMedia('(hover: hover)');
+  const touchFirst = window.matchMedia('(hover: none)');
+  const reduced = () => reduceMotion.matches;
+
+  const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+  const EASE_IN_OUT = 'cubic-bezier(0.55, 0, 0.25, 1)';
+  const FLIP_MS = 520;                    // matches .card-3d transition in style.css
+  const TILTS = [-2.2, 1.4, -0.8, 2, -1.5, 0.9, 1.8, -1.2, 0.6, -1.9, 1.1, -0.6];
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const tilt = (i) => TILTS[i % TILTS.length];
+
+  // Web Animations helper: resolves when done, even if cancelled. Skipped with reduce motion.
+  function animate(el, keyframes, options) {
+    if (reduced() || !el.animate) return Promise.resolve();
+    return el.animate(keyframes, options).finished.catch(() => {});
+  }
+
+  // The transform that makes an element laid out at `box` appear at `from` instead.
+  function moveTo(box, from, extra) {
+    const dx = (from.left + from.width / 2) - (box.left + box.width / 2);
+    const dy = (from.top + from.height / 2) - (box.top + box.height / 2);
+    const s = from.width / box.width;
+    return 'translate(' + dx + 'px, ' + dy + 'px) scale(' + s + ')' + (extra ? ' ' + extra : '');
+  }
+
+  function imagesReady(imgs, timeout) {
+    const decoded = imgs.map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()));
+    return Promise.race([Promise.all(decoded), wait(timeout || 2500)]);
+  }
+
+  function watchImage(img, holder, src) {
+    const missing = holder.querySelector('.missing');
+    const check = () => {
+      const broken = img.complete && img.naturalWidth === 0;
+      holder.classList.toggle('is-missing', broken);
+      if (broken && missing) missing.textContent = src + ' was not found';
+    };
+    img.addEventListener('error', check);
+    img.addEventListener('load', check);
+    if (img.complete) check();
+  }
+
+  /* ---------- 2. Page text ---------- */
+
+  const els = {
+    table: $('table'),
+    deckZone: $('deck-zone'),
+    deck: $('deck'),
+    deckImg: $('deck-img'),
+    dealHint: $('deal-hint'),
+    spreadZone: $('spread-zone'),
+    spread: $('spread'),
+    counter: $('counter'),
+    pips: $('pips'),
+    pickHint: $('pick-hint'),
+    gather: $('gather'),
+    flyLayer: $('fly-layer'),
+    viewer: $('viewer'),
+    shade: document.querySelector('.viewer-shade'),
+    stage: $('viewer-stage'),
+    vCard: $('viewer-card'),
+    vImg: $('viewer-img'),
+    vRank: $('viewer-rank'),
+    vName: $('viewer-name'),
+    vCount: $('viewer-count'),
+    vStatus: $('viewer-status'),
+    prev: $('prev'),
+    next: $('next'),
+    close: $('viewer-close')
+  };
+
+  document.querySelectorAll('[data-text]').forEach((el) => {
+    const value = cfg[el.dataset.text];
+    el.textContent = value || '';
+    el.hidden = !value;
+  });
+
+  if (cfg.roundCorners === false) root.classList.add('square-corners');
+
+  els.deck.setAttribute('aria-label', L.deckButton);
+  $('gather-label').textContent = L.gather;
+  els.prev.setAttribute('aria-label', L.previous);
+  els.next.setAttribute('aria-label', L.next);
+  els.close.setAttribute('aria-label', L.close);
+
+  function updateHints() {
+    const touch = touchFirst.matches;
+    els.dealHint.textContent = touch ? L.dealHintTouch : L.dealHint;
+    els.pickHint.textContent = touch ? L.pickHintTouch : L.pickHint;
+  }
+  updateHints();
+  if (touchFirst.addEventListener) touchFirst.addEventListener('change', updateHints);
+
+  /* ---------- 3. Build the deck and the cards ---------- */
+
+  let ratio = 1.4;   // height / width of the card images, read from the real files below
+
+  function setRatio(img) {
+    if (!img.naturalWidth) return;
+    ratio = img.naturalHeight / img.naturalWidth;
+    root.style.setProperty('--ratio', ratio.toFixed(4));
+    layoutSpread();
+  }
+
+  els.deckImg.src = backSrc;
+  watchImage(els.deckImg, els.deckImg.parentElement, backSrc);
+  els.deckImg.addEventListener('load', () => setRatio(els.deckImg));
+  if (els.deckImg.complete) setRatio(els.deckImg);
+
+  const read = new Set();
+  const pips = [];
+
+  const slots = cards.map((card, i) => {
+    const li = document.createElement('li');
+    li.className = 'slot is-waiting';
+    li.style.setProperty('--tilt', tilt(i) + 'deg');
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'card';
+    btn.innerHTML =
+      '<span class="card-3d">' +
+        '<span class="face face-back"><img alt="" draggable="false"><span class="missing" aria-hidden="true"></span></span>' +
+        '<span class="face face-front"><img draggable="false"><span class="missing" aria-hidden="true"></span></span>' +
+      '</span>' +
+      '<span class="read-badge" aria-hidden="true">' + CHECK_SVG + '</span>';
+
+    const [back, front] = btn.querySelectorAll('img');
+    back.src = backSrc;
+    front.src = card.image;
+    front.alt = card.alt || card.name || '';
+    watchImage(back, back.parentElement, backSrc);
+    watchImage(front, front.parentElement, card.image);
+    front.addEventListener('load', () => { if (i === 0 && !els.deckImg.naturalWidth) setRatio(front); });
+
+    btn.addEventListener('click', () => openCard(i));
+    li.appendChild(btn);
+    els.spread.appendChild(li);
+
+    const pip = document.createElement('span');
+    pip.className = 'pip';
+    els.pips.appendChild(pip);
+    pips.push(pip);
+
+    const slot = { el: li, btn, front };
+    labelCard(slot, i);
+    return slot;
+  });
+
+  function cardTitle(i) {
+    const c = cards[i];
+    return [c.rank, c.name].filter(Boolean).join(', ');
+  }
+
+  function labelCard(slot, i) {
+    let label = fill(L.cardLabel, { n: i + 1, total }) + ': ' + cardTitle(i);
+    if (read.has(i)) label += ' (' + L.readMark + ')';
+    slot.btn.setAttribute('aria-label', label);
+  }
+
+  function updateCounter() {
+    els.counter.textContent = fill(L.readCounter, { read: read.size, total });
+  }
+  updateCounter();
+
+  function markRead(i) {
+    if (read.has(i)) return;
+    read.add(i);
+    slots[i].el.classList.add('is-read');
+    pips[i].classList.add('on');
+    labelCard(slots[i], i);
+    updateCounter();
+  }
+
+  /* ---------- 4. Lay the cards out so they fit the table ---------- */
+
+  const COLUMN_CHOICES = [3, 4, 6, 11];
+
+  function layoutSpread() {
+    if (els.spreadZone.hidden) return;
+    // twice: the toolbar can wrap onto two lines once the width changes, which moves the cards down
+    layoutPass();
+    layoutPass();
+  }
+
+  function layoutPass() {
+    const zone = els.spreadZone;
+    const availW = zone.clientWidth;
+    const gap = availW < 560 ? 12 : availW < 900 ? 16 : 22;
+    const top = els.spread.getBoundingClientRect().top + window.scrollY;
+    // room left under the toolbar (minus the page's bottom padding)
+    const availH = window.innerHeight - top - 46;
+
+    const byWidth = (c) => (availW - gap * (c - 1)) / c;
+    const byHeight = (c) => {
+      const rows = Math.ceil(total / c);
+      return (availH - gap * (rows - 1)) / rows / ratio;
+    };
+    const MAX_W = 230;     // biggest a card gets on the table
+    const MIN_FIT = 120;   // below this, let the page scroll rather than shrink the cards more
+    const MIN_W = 96;
+
+    const choices = COLUMN_CHOICES.filter((c) => c <= total);
+    if (!choices.length) choices.push(total);
+
+    let best = null;
+    choices.forEach((c) => {
+      const w = Math.min(byWidth(c), byHeight(c), MAX_W);
+      if (!best || w > best.w) best = { c, w };
+    });
+
+    if (best.w < MIN_FIT) {
+      const wide = choices.filter((c) => byWidth(c) >= MIN_FIT);
+      if (wide.length) {
+        const c = Math.max(...wide);
+        best = { c, w: MIN_FIT };
+      } else {
+        const ok = choices.filter((c) => byWidth(c) >= MIN_W);
+        const c = ok.length ? Math.max(...ok) : Math.min(...choices);
+        best = { c, w: Math.min(byWidth(c), MAX_W) };
+      }
+    }
+
+    const w = Math.floor(best.w);
+    const cols = best.c;
+    zone.style.setProperty('--cw', w + 'px');
+    zone.style.setProperty('--gap', gap + 'px');
+    zone.style.setProperty('--spread-w', (cols * w + (cols - 1) * gap) + 'px');
+  }
+
+  /* ---------- 5. Dealing and gathering ---------- */
+
+  let state = 'closed';
+  let busy = false;
+
+  function makeFlyer(rect, i) {
+    const f = document.createElement('div');
+    f.className = 'flyer';
+    f.style.left = rect.left + 'px';
+    f.style.top = rect.top + 'px';
+    f.style.width = rect.width + 'px';
+    f.style.height = rect.height + 'px';
+    f.style.zIndex = String(100 - i);
+    f.style.borderRadius = getComputedStyle(root).getPropertyValue('--corner').trim() === '0'
+      ? '0' : (rect.width * 0.045) + 'px';
+    const img = document.createElement('img');
+    img.src = backSrc;
+    img.alt = '';
+    f.appendChild(img);
+    els.flyLayer.appendChild(f);
+    return f;
+  }
+
+  function flipAll(faceUp) {
+    const order = faceUp ? slots : slots.slice().reverse();
+    if (reduced()) {
+      slots.forEach((s) => s.el.classList.toggle('is-up', faceUp));
+      return Promise.resolve();
+    }
+    const stagger = faceUp ? 60 : 26;
+    order.forEach((s, k) => setTimeout(() => s.el.classList.toggle('is-up', faceUp), k * stagger));
+    return wait((order.length - 1) * stagger + FLIP_MS + 40);
+  }
+
+  async function deal() {
+    if (busy || state !== 'closed') return;
+    busy = true;
+    const keyboard = document.activeElement === els.deck && els.deck.matches(':focus-visible');
+    const from = els.deckImg.parentElement.getBoundingClientRect();
+
+    state = 'dealt';
+    els.table.dataset.state = 'dealt';
+    slots.forEach((s) => s.el.classList.remove('is-up'));
+    slots.forEach((s) => s.el.classList.add('is-waiting'));
+    els.deckZone.hidden = true;
+    els.spreadZone.hidden = false;
+    layoutSpread();
+
+    if (!reduced()) {
+      const rects = slots.map((s) => s.el.getBoundingClientRect());
+      await Promise.all(rects.map((r, i) => {
+        const f = makeFlyer(r, i);
+        // the top of the pile sits a few pixels higher, like a real deck
+        const start = { left: from.left, top: from.top - (total - i) * 0.6, width: from.width, height: from.height };
+        return animate(f, [
+          { transform: moveTo(r, start) },
+          { transform: 'rotate(' + tilt(i) + 'deg)' }
+        ], { duration: 560, delay: i * 75, easing: EASE_OUT, fill: 'backwards' }).then(() => {
+          slots[i].el.classList.remove('is-waiting');
+          f.remove();
+        });
+      }));
+    }
+    slots.forEach((s) => s.el.classList.remove('is-waiting'));
+    els.flyLayer.replaceChildren();
+
+    await imagesReady(slots.map((s) => s.front));
+    await flipAll(true);
+    busy = false;
+    if (keyboard) slots[0].btn.focus();
+  }
+
+  async function gather() {
+    if (busy || state !== 'dealt') return;
+    busy = true;
+    await flipAll(false);
+
+    const rects = slots.map((s) => s.el.getBoundingClientRect());
+    state = 'closed';
+    els.table.dataset.state = 'closed';
+    els.spreadZone.hidden = true;
+    els.deckZone.hidden = false;
+    window.scrollTo(0, 0);
+
+    if (!reduced()) {
+      els.deck.classList.add('is-waiting');
+      const to = els.deckImg.parentElement.getBoundingClientRect();
+      await Promise.all(rects.map((r, i) => {
+        const f = makeFlyer(r, i);
+        const end = { left: to.left, top: to.top - (total - i) * 0.6, width: to.width, height: to.height };
+        return animate(f, [
+          { transform: 'rotate(' + tilt(i) + 'deg)' },
+          { transform: moveTo(r, end) }
+        ], { duration: 480, delay: (total - 1 - i) * 45, easing: EASE_IN_OUT, fill: 'both' });
+      }));
+      els.deck.classList.remove('is-waiting');
+      els.flyLayer.replaceChildren();
+    }
+    busy = false;
+    els.deck.focus({ preventScroll: true });
+  }
+
+  els.deck.addEventListener('click', deal);
+  els.gather.addEventListener('click', gather);
+
+  /* ---------- 6. The enlarged view ---------- */
+
+  let current = -1;
+  let viewing = false;
+  let closing = false;
+  let box = null;          // where the enlarged card sits on screen
+  let navToken = 0;
+
+  function cardRatio(i) {
+    const img = slots[i].front;
+    return img.naturalWidth ? img.naturalHeight / img.naturalWidth : ratio;
+  }
+
+  function fitViewerCard() {
+    const r = els.stage.getBoundingClientRect();
+    const pad = window.innerWidth < 700 ? 4 : 8;
+    const aw = Math.max(40, r.width - pad * 2);
+    const ah = Math.max(40, r.height - pad * 2);
+    const k = cardRatio(current);
+    let w = aw;
+    let h = aw * k;
+    if (h > ah) { h = ah; w = ah / k; }
+    w = Math.floor(w);
+    h = Math.floor(h);
+    box = { left: Math.round(r.left + (r.width - w) / 2), top: Math.round(r.top + (r.height - h) / 2), width: w, height: h };
+    const s = els.vCard.style;
+    s.left = box.left + 'px';
+    s.top = box.top + 'px';
+    s.width = w + 'px';
+    s.height = h + 'px';
+    s.setProperty('--vr', (cfg.roundCorners === false ? 0 : w * 0.045) + 'px');
+    els.viewer.style.setProperty('--side', box.left + 'px');
+    return box;
+  }
+
+  function fillViewer(i) {
+    const c = cards[i];
+    els.vImg.src = c.image;
+    els.vImg.alt = c.alt || c.name || '';
+    watchViewerImage(c.image);
+    els.vRank.textContent = c.rank || '';
+    els.vRank.hidden = !c.rank;
+    els.vName.textContent = c.name || '';
+    els.vCount.textContent = (i + 1) + ' / ' + total;
+    els.prev.setAttribute('aria-disabled', String(i === 0));
+    els.next.setAttribute('aria-disabled', String(i === total - 1));
+  }
+
+  function watchViewerImage(src) {
+    const holder = els.vCard;
+    const img = els.vImg;
+    const missing = holder.querySelector('.missing');
+    const check = () => {
+      if (img.getAttribute('src') !== src) return;
+      const broken = img.complete && img.naturalWidth === 0;
+      holder.classList.toggle('is-missing', broken);
+      if (broken) missing.textContent = src + ' was not found';
+    };
+    holder.classList.remove('is-missing');
+    img.onerror = check;
+    img.onload = check;
+    if (img.complete) check();
+  }
+
+  function restingRect(i) {
+    return slots[i].el.getBoundingClientRect();
+  }
+
+  async function openCard(i) {
+    if (busy || state !== 'dealt' || viewing) return;
+    busy = true;
+    viewing = true;
+    closing = false;
+    current = i;
+    const s = slots[i];
+
+    // start from where the card is right now (lifted if hovered or focused)
+    const lifted = (canHover.matches && s.btn.matches(':hover')) || s.btn.matches(':focus-visible');
+    const from = lifted ? s.btn.getBoundingClientRect() : restingRect(i);
+    const turn = lifted ? 0 : tilt(i);
+
+    fillViewer(i);
+    els.vStatus.textContent = '';
+    root.classList.add('is-viewing');
+    els.viewer.showModal();
+    els.viewer.classList.toggle('is-zoomed', isZoomed());
+    fitViewerCard();
+    s.el.classList.add('is-lifted');
+    markRead(i);
+
+    if (!reduced()) {
+      const controls = els.viewer.querySelectorAll('.viewer-top, .icon-btn, .viewer-count');
+      animate(els.shade, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
+      controls.forEach((el) => animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 180, easing: 'ease-out', fill: 'backwards' }));
+      await animate(els.vCard, [
+        { transform: moveTo(box, from, 'rotate(' + turn + 'deg)') },
+        { transform: 'none' }
+      ], { duration: 520, easing: EASE_OUT });
+    }
+    if (viewing && !closing) busy = false;
+  }
+
+  async function closeViewer() {
+    if (!viewing || closing) return;
+    closing = true;
+    busy = true;
+    navToken++;
+    const i = current;
+
+    els.vCard.getAnimations().forEach((a) => a.cancel());
+    els.vCard.style.transform = '';
+
+    if (!reduced() && box) {
+      slots[i].el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const to = restingRect(i);
+      const controls = els.viewer.querySelectorAll('.viewer-top, .icon-btn, .viewer-count');
+      animate(els.shade, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-in', fill: 'forwards' });
+      controls.forEach((el) => animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }));
+      await animate(els.vCard, [
+        { transform: 'none' },
+        { transform: moveTo(box, to, 'rotate(' + tilt(i) + 'deg)') }
+      ], { duration: 440, easing: EASE_IN_OUT, fill: 'forwards' });
+    }
+    finishClose();
+  }
+
+  // Runs once the view has closed, however it was closed.
+  function finishClose() {
+    if (!viewing) return;
+    viewing = false;
+    if (els.viewer.getAnimations) els.viewer.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    if (els.viewer.open) els.viewer.close();
+    root.classList.remove('is-viewing');
+    slots.forEach((s) => s.el.classList.remove('is-lifted'));
+    closing = false;
+    busy = false;
+    drag = null;
+    if (current >= 0) slots[current].btn.focus({ preventScroll: true });
+  }
+
+  async function go(delta, fromDx) {
+    if (!viewing || closing) return;
+    const j = current + delta;
+    const dx = fromDx || 0;
+    if (j < 0 || j >= total) {
+      if (dx) snapBack(dx);
+      else bump(delta);
+      return;
+    }
+    if (busy) return;
+    busy = true;
+    const token = ++navToken;
+    const dist = Math.min(160, box.width * 0.4);
+    const swing = (x) => 'translateX(' + x + 'px) rotate(' + (x * 0.015) + 'deg)';
+
+    await animate(els.vCard, [
+      { transform: swing(dx), opacity: 1 },
+      { transform: swing(-delta * dist), opacity: 0 }
+    ], { duration: 170, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+    els.vCard.style.transform = '';
+    if (token !== navToken || !viewing) return;
+
+    slots[current].el.classList.remove('is-lifted');
+    current = j;
+    slots[j].el.classList.add('is-lifted');
+    fillViewer(j);
+    markRead(j);
+    fitViewerCard();
+    els.vStatus.textContent = fill(L.cardLabel, { n: j + 1, total }) + ': ' + (cards[j].alt || cardTitle(j));
+    await imagesReady([els.vImg], 800);
+    if (token !== navToken || !viewing) return;
+
+    els.vCard.getAnimations().forEach((a) => a.cancel());
+    await animate(els.vCard, [
+      { transform: swing(delta * dist), opacity: 0 },
+      { transform: 'none', opacity: 1 }
+    ], { duration: 260, easing: EASE_OUT });
+    if (token === navToken && viewing && !closing) busy = false;
+  }
+
+  // a little nudge when you try to go past the first or last card
+  function bump(delta) {
+    if (busy) return;
+    animate(els.vCard, [
+      { transform: 'none' },
+      { transform: 'translateX(' + (delta * 14) + 'px)' },
+      { transform: 'none' }
+    ], { duration: 260, easing: 'ease-out' });
+  }
+
+  function snapBack(dx) {
+    els.vCard.style.transform = '';
+    animate(els.vCard, [
+      { transform: 'translateX(' + dx + 'px) rotate(' + (dx * 0.015) + 'deg)' },
+      { transform: 'none' }
+    ], { duration: 220, easing: EASE_OUT });
+  }
+
+  els.prev.addEventListener('click', () => go(-1));
+  els.next.addEventListener('click', () => go(1));
+  els.close.addEventListener('click', closeViewer);
+
+  els.viewer.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeViewer(); }
+  });
+
+  // Esc through the browser's own dialog handling
+  els.viewer.addEventListener('cancel', (e) => { e.preventDefault(); closeViewer(); });
+  els.viewer.addEventListener('close', finishClose);
+
+  /* ---------- 7. Click outside to close, swipe to change cards ---------- */
+
+  let drag = null;
+  let swallowClick = false;
+
+  function isZoomed() {
+    return !!(window.visualViewport && window.visualViewport.scale > 1.02);
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      els.viewer.classList.toggle('is-zoomed', isZoomed());
+    });
+  }
+
+  els.viewer.addEventListener('click', (e) => {
+    if (swallowClick) { swallowClick = false; return; }
+    if (e.target.closest('.viewer-card, button')) return;
+    closeViewer();
+  });
+
+  els.viewer.addEventListener('pointerdown', (e) => {
+    swallowClick = false;
+    if (e.pointerType === 'mouse' || !e.isPrimary || busy || closing || isZoomed()) return;
+    if (e.target.closest('button')) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, active: false };
+  });
+
+  els.viewer.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.active) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) drag.active = true;
+      else if (Math.abs(dy) > 16) { drag = null; return; }
+      else return;
+    }
+    const atEnd = (dx > 0 && current === 0) || (dx < 0 && current === total - 1);
+    drag.dx = atEnd ? dx * 0.3 : dx;
+    els.vCard.style.transform = 'translateX(' + drag.dx + 'px) rotate(' + (drag.dx * 0.015) + 'deg)';
+  });
+
+  function endDrag(e, cancelled) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag;
+    drag = null;
+    if (!d.active) return;
+    swallowClick = true;
+    const dx = e.clientX - d.x;
+    const dir = dx < 0 ? 1 : -1;
+    const target = current + dir;
+    if (!cancelled && Math.abs(dx) > 56 && target >= 0 && target < total) go(dir, d.dx);
+    else snapBack(d.dx);
+  }
+
+  els.viewer.addEventListener('pointerup', (e) => endDrag(e, false));
+  els.viewer.addEventListener('pointercancel', (e) => endDrag(e, true));
+
+  /* ---------- 8. Keep everything sized to the window ---------- */
+
+  let frame = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      layoutSpread();
+      if (viewing && !closing) fitViewerCard();
+    });
+  });
+
+  // fonts change the header height, which changes how much room the cards get
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSpread);
+})();
