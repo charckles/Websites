@@ -62,7 +62,7 @@
   // materials
   const FELT = 1, WOOD = 2, BRICK = 3, FLOOR = 4, CEIL = 5, METAL = 6, SHADE_IN = 7, BULB = 8,
     SUIT = 9, MASK = 10, HAT_RED = 11, HAT_DARK = 12, BELL = 13, RUFF = 14, GLOVE = 15,
-    CARD = 16, WINDOW = 17, DARK = 18, ALARM = 19;
+    CARD = 16, DARK = 18, ALARM = 19, FINGER = 20;
 
   function Mesh() { this.v = []; this.t = []; this.m = []; }
 
@@ -207,19 +207,18 @@
   const TABLE_Y = 0.78;
   const DZ = 0.92;                         // how far back the dealer sits
   const LAMP_Z = 0.12;
-  const HEAD = [0, 1.58, DZ - 0.05];       // centre of the joker's face
-  const NECK = [0, 1.42, DZ - 0.03];
+  const HEAD = [0, 1.49, DZ - 0.31];       // centre of the joker's face (he leans in over the table)
+  const NECK = [0, 1.34, DZ - 0.25];
   const ANCHOR = [0, 2.9, LAMP_Z];         // where the lamp hangs from
   const BULB_AT = [0, 2.11, LAMP_Z];
 
-  // walls, floor, ceiling, window, crates
+  // walls, floor, ceiling, crates
   const room = new Mesh();
   room.quad([-2.6, 0, -2.6], [2.6, 0, -2.6], [2.6, 0, 2.4], [-2.6, 0, 2.4], FLOOR, [[-2.6, -2.6], [2.6, -2.6], [2.6, 2.4], [-2.6, 2.4]]);
   room.quad([-2.6, 2.9, -2.6], [2.6, 2.9, -2.6], [2.6, 2.9, 2.4], [-2.6, 2.9, 2.4], CEIL);
   room.quad([-2.6, 0, 2.4], [2.6, 0, 2.4], [2.6, 2.9, 2.4], [-2.6, 2.9, 2.4], BRICK, [[0, 0], [5.2, 0], [5.2, 2.9], [0, 2.9]]);
   room.quad([-2.6, 0, -2.6], [-2.6, 0, 2.4], [-2.6, 2.9, 2.4], [-2.6, 2.9, -2.6], BRICK, [[0, 0], [5, 0], [5, 2.9], [0, 2.9]]);
   room.quad([2.6, 0, -2.6], [2.6, 0, 2.4], [2.6, 2.9, 2.4], [2.6, 2.9, -2.6], BRICK, [[0, 0], [5, 0], [5, 2.9], [0, 2.9]]);
-  room.quad([-1.95, 1.45, 2.39], [-1.15, 1.45, 2.39], [-1.15, 2.3, 2.39], [-1.95, 2.3, 2.39], WINDOW, [[0, 0], [0.8, 0], [0.8, 0.85], [0, 0.85]]);
   room.box(1.86, 1.98, 2.31, 2.04, 2.08, 2.4, ALARM);
   [-0.7, 0.9, 1.95].forEach((z) => room.box(-2.6, 2.76, z - 0.09, 2.6, 2.9, z + 0.09, WOOD));
   room.box(1.5, 0, 1.55, 2.35, 0.72, 2.35, WOOD);
@@ -245,47 +244,47 @@
   table.box(0.5, TABLE_Y, 0.12, 0.58, TABLE_Y + 0.03, 0.23, CARD);
   bake(table, true);
 
-  // the dealer's body, arms and the hand that stays still
+  // the dealer: hunched over the table, long arms, claw-tipped fingers
   const body = new Mesh();
-  body.tube([[0, 0.5, DZ], [0, 0.85, DZ], [0, 1.12, DZ - 0.02], [0, 1.27, DZ - 0.02], [0, 1.33, DZ - 0.01]],
+  body.tube([[0, 0.5, DZ], [0, 0.85, DZ - 0.02], [0, 1.1, DZ - 0.1], [0, 1.24, DZ - 0.16], [0, 1.3, DZ - 0.19]],
     [[0.19, 0.13], [0.22, 0.14], [0.27, 0.16], [0.25, 0.15], [0.1, 0.08]], 10, SUIT, [0, 0, 1], true);
-  body.tube([[0, 1.3, DZ - 0.01], [0, 1.45, DZ - 0.03]], [0.055, 0.05], 8, DARK, [0, 0, 1], false);
-  body.ruff(0, 1.37, DZ - 0.03, 0.05, 0.25, 12, RUFF);
+  body.tube([[0, 1.27, DZ - 0.18], [0, 1.37, DZ - 0.27]], [0.055, 0.05], 8, DARK, [0, 0, 1], false);
+  body.ruff(0, 1.32, DZ - 0.23, 0.05, 0.26, 13, RUFF);
 
   const fingersMoving = [];
   [-1, 1].forEach((s) => {
-    body.ellipsoid(s * 0.25, 1.25, DZ, 0.1, 0.08, 0.09, 8, 6, SUIT);
-    body.tube([[s * 0.28, 1.24, DZ], [s * 0.4, 0.98, DZ - 0.2], [s * 0.36, 0.88, DZ - 0.38], [s * 0.29, 0.835, DZ - 0.52]],
-      [0.07, 0.062, 0.055, 0.046], 8, SUIT, [1, 0, 0], false);
-    body.tube([[s * 0.29, 0.836, DZ - 0.5], [s * 0.29, 0.83, DZ - 0.565]], [0.06, 0.058], 10, RUFF, [1, 0, 0], false);
-    body.ellipsoid(s * 0.29, 0.808, DZ - 0.62, 0.052, 0.022, 0.066, 8, 6, GLOVE);
-    body.tube([[s * 0.245, 0.812, DZ - 0.6], [s * 0.22, 0.802, DZ - 0.66], [s * 0.215, 0.793, DZ - 0.7]], [0.014, 0.012, 0.01], 5, GLOVE, [1, 0, 0], true);
-    [-0.033, -0.011, 0.011, 0.033].forEach((off) => {
-      const x = s * 0.29 + off;
+    body.ellipsoid(s * 0.25, 1.21, DZ - 0.13, 0.1, 0.08, 0.09, 8, 6, SUIT);
+    body.tube([[s * 0.28, 1.2, DZ - 0.13], [s * 0.43, 0.97, DZ - 0.3], [s * 0.38, 0.87, DZ - 0.46], [s * 0.3, 0.83, DZ - 0.58]],
+      [0.068, 0.06, 0.053, 0.045], 8, SUIT, [1, 0, 0], false);
+    body.tube([[s * 0.3, 0.834, DZ - 0.56], [s * 0.3, 0.828, DZ - 0.625]], [0.06, 0.058], 10, RUFF, [1, 0, 0], false);
+    body.ellipsoid(s * 0.3, 0.806, DZ - 0.68, 0.055, 0.022, 0.068, 8, 6, GLOVE);
+    body.tube([[s * 0.252, 0.81, DZ - 0.66], [s * 0.225, 0.8, DZ - 0.72], [s * 0.212, 0.788, DZ - 0.77]], [0.014, 0.011, 0.003], 5, FINGER, [1, 0, 0], false);
+    [-0.04, -0.013, 0.013, 0.04].forEach((off) => {
+      const x = s * 0.3 + off, sp = off * 0.6;
       const finger = s < 0 ? new Mesh() : body;
-      finger.tube([[x, 0.812, DZ - 0.67], [x, 0.814, DZ - 0.725], [x, 0.804, DZ - 0.77], [x, 0.789, DZ - 0.8]],
-        [0.0115, 0.0105, 0.0095, 0.008], 5, GLOVE, [1, 0, 0], true);
-      if (s < 0) fingersMoving.push({ obj: bake(finger, true), x });
+      finger.tube([[x, 0.81, DZ - 0.735], [x + sp * 0.5, 0.82, DZ - 0.8], [x + sp, 0.808, DZ - 0.86], [x + sp * 1.3, 0.792, DZ - 0.905], [x + sp * 1.4, 0.783, DZ - 0.935]],
+        [0.0115, 0.01, 0.0085, 0.006, 0.002], 5, FINGER, [1, 0, 0], false);
+      if (s < 0) fingersMoving.push({ obj: bake(finger, true), x, z: DZ - 0.735 });
     });
   });
   bake(body, true);
 
-  // the head: a white mask, a three-pointed jester's hat with bells
+  // the head: a cracked white mask under a drooping three-pointed jester's hat
   const headMesh = new Mesh();
-  const hz = HEAD[2];
-  headMesh.ellipsoid(HEAD[0], HEAD[1], hz, 0.13, 0.165, 0.14, 14, 10, MASK, (lx, ly, lz) => (lz < 0.3 ? [lx, ly] : [5, 5]));
-  headMesh.ellipsoid(0, 1.665, hz + 0.01, 0.142, 0.11, 0.152, 12, 6, HAT_DARK);
-  headMesh.tube([[0, 1.625, hz], [0, 1.685, hz]], [0.137, 0.141], 14, HAT_RED, [0, 0, 1], false);
+  const hy = HEAD[1], hz = HEAD[2];
+  headMesh.ellipsoid(HEAD[0], hy, hz, 0.125, 0.175, 0.135, 14, 10, MASK, (lx, ly, lz) => (lz < 0.3 ? [lx, ly] : [5, 5]));
+  headMesh.ellipsoid(0, hy + 0.09, hz + 0.01, 0.138, 0.11, 0.148, 12, 6, HAT_DARK);
+  headMesh.tube([[0, hy + 0.05, hz], [0, hy + 0.11, hz]], [0.132, 0.137], 14, HAT_RED, [0, 0, 1], false);
   const horns = [
-    { p: [[-0.07, 1.72, hz], [-0.33, 1.95, hz - 0.02], [-0.45, 1.67, hz - 0.07]], mat: HAT_RED },
-    { p: [[0.07, 1.72, hz], [0.33, 1.95, hz - 0.02], [0.45, 1.67, hz - 0.07]], mat: HAT_RED },
-    { p: [[0, 1.75, hz + 0.02], [0.02, 2.04, hz + 0.08], [0, 1.9, hz - 0.21]], mat: HAT_DARK }
+    { p: [[-0.07, hy + 0.15, hz], [-0.36, hy + 0.37, hz - 0.02], [-0.48, hy + 0.04, hz - 0.09]], mat: HAT_RED },
+    { p: [[0.07, hy + 0.15, hz], [0.36, hy + 0.37, hz - 0.02], [0.48, hy + 0.04, hz - 0.09]], mat: HAT_RED },
+    { p: [[0, hy + 0.18, hz + 0.02], [0.03, hy + 0.48, hz + 0.1], [0.02, hy + 0.3, hz - 0.25]], mat: HAT_DARK }
   ];
   horns.forEach((h) => {
-    const path = bezier(h.p[0], h.p[1], h.p[2], 7);
-    headMesh.tube(path, [0.072, 0.064, 0.054, 0.043, 0.032, 0.021, 0.012], 6, h.mat, [0, 0, 1], false);
+    const path = bezier(h.p[0], h.p[1], h.p[2], 8);
+    headMesh.tube(path, [0.07, 0.064, 0.056, 0.047, 0.037, 0.027, 0.018, 0.01], 6, h.mat, [0, 0, 1], false);
     const tip = h.p[2];
-    headMesh.ellipsoid(tip[0], tip[1] - 0.02, tip[2], 0.032, 0.032, 0.032, 8, 6, BELL);
+    headMesh.ellipsoid(tip[0], tip[1] - 0.02, tip[2], 0.03, 0.03, 0.03, 8, 6, BELL);
   });
   const head = bake(headMesh, true);
 
@@ -520,7 +519,7 @@
   /* ---------- 6. Colours and lights ---------- */
 
   let mr = 0, mg = 0, mb = 0, me = 0;   // the colour of the current pixel, and whether it glows
-  let eyeGlow = 1;
+  let eyeGlow = 1, alarmK = 1;
 
   function heartShape(x, y) {
     const a = x * x + y * y - 1;
@@ -547,27 +546,69 @@
   }
 
   // the joker's painted mask
+  let pupilX = 0, pupilY = 0, grinK = 1;
+  const CRACKS = [
+    [0.12, 0.98, 0.03, 0.72], [0.03, 0.72, 0.17, 0.54], [0.17, 0.54, 0.08, 0.38],
+    [-0.52, 0.84, -0.38, 0.62], [-0.38, 0.62, -0.58, 0.45], [0.58, -0.28, 0.7, -0.56]
+  ];
+
+  function nearCrack(u, v) {
+    for (let i = 0; i < CRACKS.length; i++) {
+      const c = CRACKS[i], dx = c[2] - c[0], dy = c[3] - c[1];
+      const t = clamp(((u - c[0]) * dx + (v - c[1]) * dy) / (dx * dx + dy * dy), 0, 1);
+      if (Math.hypot(u - c[0] - dx * t, v - c[1] - dy * t) < 0.017) return true;
+    }
+    return false;
+  }
+
   function face(u, v, x, y) {
-    const n = noise(x * 70, y * 70) * 0.05;
-    mr = 0.78 - n; mg = 0.74 - n; mb = 0.66 - n;
+    const n = noise(x * 70, y * 70) * 0.06 + noise(x * 9, y * 9) * 0.06;
+    mr = 0.7 - n; mg = 0.68 - n; mb = 0.58 - n;
     if (u > 2) return;
-    const au = Math.abs(u);
-    const ed = Math.abs((au - 0.36) / 0.16) + Math.abs((v - 0.17) / 0.23);
-    if (ed < 1) {
-      if (ed < 0.45 && eyeGlow > 0.05) { mr = 1.6 * eyeGlow; mg = 0.05 * eyeGlow; mb = 0.07 * eyeGlow; me = 1; }
-      else { mr = 0.018; mg = 0.014; mb = 0.02; }
+    const au = Math.abs(u), side = u < 0 ? -1 : 1;
+
+    // dark hollows around the eyes
+    const hollow = Math.hypot((au - 0.33) / 0.3, (v - 0.15) / 0.3);
+    if (hollow < 1) { const k = (1 - hollow) * 0.75; mr *= 1 - k; mg *= 1 - k; mb *= 1 - k * 0.9; }
+
+    // slanted black eyes with tiny glowing pupils that follow you
+    const ex = (au - 0.33) / 0.2, ey = (v - 0.16) / 0.13 - ex * 0.55;
+    if (Math.abs(ex) + Math.abs(ey) < 1) {
+      const px = (u - side * 0.33 - pupilX * 0.06) / 0.045, py = (v - 0.15 - pupilY * 0.035) / 0.05;
+      const pd = px * px + py * py;
+      if (pd < 1 && eyeGlow > 0.05) { mr = 1.8 * eyeGlow; mg = 0.04 * eyeGlow; mb = 0.05 * eyeGlow; me = 1; }
+      else if (pd < 2.4 && eyeGlow > 0.05) { mr = 0.3 * eyeGlow; mg = 0; mb = 0.01; me = 1; }
+      else { mr = 0.008; mg = 0.006; mb = 0.008; }
       return;
     }
-    if (Math.abs((au - 0.36) / 0.055) + Math.abs((v + 0.16) / 0.1) < 1) { mr = 0.5; mg = 0.03; mb = 0.05; return; }
-    if (Math.abs(u / 0.07) + Math.abs((v + 0.04) / 0.07) < 1) { mr = 0.5; mg = 0.03; mb = 0.05; return; }
-    const top = -0.27 + 0.68 * u * u, bot = -0.58 + 1.4 * u * u;
+
+    // a hollow, skull-like nose
+    if (v < -0.02 && v > -0.14 && au < 0.07 * ((-0.02 - v) / 0.12)) { mr = 0.02; mg = 0.01; mb = 0.012; return; }
+
+    // a stretched grin with sharp teeth, reaching up the cheeks
+    const top = -0.27 + 0.42 * u * u * grinK, bot = -0.6 + 0.88 * u * u * grinK;
     if (v < top && v > bot) {
-      const tooth = ((u * 10 + 50) % 1) < 0.8;
-      if (tooth && (v > top - 0.075 || v < bot + 0.065)) { mr = 0.7; mg = 0.67; mb = 0.55; }
-      else { mr = 0.06; mg = 0; mb = 0.01; }
+      const f = u * 13 + 40, gap = Math.abs(f - Math.floor(f) - 0.5) * 2;
+      if (v > top - 0.13 * (1 - gap) || v < bot + 0.1 * (1 - gap)) { mr = 0.6; mg = 0.54; mb = 0.38; }
+      else { mr = 0.035; mg = 0; mb = 0.005; }
       return;
     }
-    if (au < 0.68 && v < top + 0.045 && v > bot - 0.045) { mr = 0.52; mg = 0.03; mb = 0.05; }
+    if (au < 0.92 && v < top + 0.03 && v > bot - 0.03) { mr = 0.2; mg = 0.01; mb = 0.025; return; }
+
+    // black streaks running down from the eyes
+    if (au > 0.19 && au < 0.47 && v < 0.07 && v > -0.6) {
+      const col = Math.floor((u + 1) * 28);
+      if (hash(col, 11) > 0.45) {
+        const len = 0.1 + hash(col, 5) * 0.45;
+        if (v > 0.07 - len) {
+          const k = 0.35 + 0.6 * ((v - 0.07 + len) / len);
+          mr *= 1 - k; mg *= 1 - k; mb *= 1 - k;
+          return;
+        }
+      }
+    }
+
+    if (nearCrack(u, v)) { mr = 0.08; mg = 0.06; mb = 0.06; }
   }
 
   function material(m, x, y, z, u, v) {
@@ -615,34 +656,28 @@
       case BULB: mr = 2.2; mg = 1.9; mb = 1.3; me = 1; return;
       case SUIT: {
         const a = Math.floor(u * 10 + v * 6), b = Math.floor(u * 10 - v * 6);
-        if ((a + b) & 1) { mr = 0.2; mg = 0.02; mb = 0.035; } else { mr = 0.03; mg = 0.028; mb = 0.035; }
+        if ((a + b) & 1) { mr = 0.15; mg = 0.012; mb = 0.025; } else { mr = 0.022; mg = 0.02; mb = 0.026; }
         return;
       }
       case MASK: face(u, v, x, y); return;
-      case HAT_RED: mr = 0.42; mg = 0.03; mb = 0.05; return;
+      case HAT_RED: mr = 0.32; mg = 0.015; mb = 0.035; return;
       case HAT_DARK: mr = 0.045; mg = 0.04; mb = 0.05; return;
-      case BELL: mr = 0.55; mg = 0.4; mb = 0.16; return;
+      case BELL: mr = 0.36; mg = 0.27; mb = 0.11; return;
       case RUFF:
-        if (Math.floor(u * 12 + 0.25) & 1) { mr = 0.45; mg = 0.04; mb = 0.06; } else { mr = 0.72; mg = 0.68; mb = 0.58; }
+        if (Math.floor(u * 12 + 0.25) & 1) { mr = 0.3; mg = 0.02; mb = 0.04; } else { mr = 0.58; mg = 0.54; mb = 0.44; }
         return;
-      case GLOVE: {
-        const n = noise(x * 80, z * 80) * 0.05;
-        mr = 0.74 - n; mg = 0.71 - n; mb = 0.64 - n;
+      case GLOVE:
+      case FINGER: {
+        const n = noise(x * 80, z * 80) * 0.08;
+        mr = 0.64 - n; mg = 0.61 - n; mb = 0.53 - n;
+        if (noise(x * 30 + 7, z * 30) > 0.72) { mr = 0.3; mg = 0.05; mb = 0.05; }       // stains
+        if (m === FINGER && v > 0.66) { mr = 0.05; mg = 0.015; mb = 0.02; }          // black claw tips
         return;
       }
       case CARD:
         if (u < 0.1 || u > 0.9 || v < 0.08 || v > 0.92) { mr = 0.7; mg = 0.66; mb = 0.56; } else { mr = 0.36; mg = 0.03; mb = 0.05; }
         return;
-      case WINDOW: {
-        me = 1;
-        const bar = (u % 0.16) < 0.022 || Math.abs(v - 0.42) < 0.018 || u < 0.03 || u > 0.77 || v < 0.03 || v > 0.82;
-        if (bar) { mr = 0.006; mg = 0.006; mb = 0.008; return; }
-        const glow = smooth(0.9, 0, Math.hypot(u - 0.62, v - 0.66));
-        const n = noise(u * 14, v * 14) * 0.02;
-        mr = 0.03 + glow * 0.1 + n; mg = 0.045 + glow * 0.12 + n; mb = 0.08 + glow * 0.16 + n;
-        return;
-      }
-      case ALARM: mr = 1.4; mg = 0.08; mb = 0.1; me = 1; return;
+      case ALARM: mr = 1.4 * alarmK; mg = 0.08 * alarmK; mb = 0.1 * alarmK; me = 1; return;
       default: mr = 0.03; mg = 0.03; mb = 0.03;
     }
   }
@@ -673,7 +708,7 @@
       if (!me) {
         let nx = triN[tid * 3], ny = triN[tid * 3 + 1], nz = triN[tid * 3 + 2];
         if (nx * (ex - x) + ny * (ey - y) + nz * (ez - z) < 0) { nx = -nx; ny = -ny; nz = -nz; }
-        let lr = 0.016, lg = 0.019, lb = 0.024;
+        let lr = 0.011, lg = 0.013, lb = 0.017;
 
         // the hanging lamp: a warm spotlight that casts shadows
         let dx = lamp.x - x, dy = lamp.y - y, dz = lamp.z - z;
@@ -683,7 +718,7 @@
         if (k > 0) {
           const spot = smooth(0.12, 0.86, -(dx * lamp.dx + dy * lamp.dy + dz * lamp.dz));
           if (spot > 0) {
-            k *= spot * 2.6 / (1 + 0.8 * d2);
+            k *= spot * 2.3 / (1 + 0.8 * d2);
             if (k > 0.003) k *= shadowAt(x, y, z) * 0.9 + 0.1;
             lr += k; lg += k * 0.78; lb += k * 0.52;
           }
@@ -693,13 +728,19 @@
         dx = -x; dy = 0.83 - y; dz = 0.05 - z;
         d2 = dx * dx + dy * dy + dz * dz; d = Math.sqrt(d2);
         k = (nx * dx + ny * dy + nz * dz) / d;
-        if (k > 0 && ny < 0.2) { k *= 0.5 / (1 + 4 * d2); lr += k * 0.42; lg += k * 0.33; lb += k * 0.22; }
+        if (k > 0 && ny < 0.2) { k *= 0.9 / (1 + 4 * d2); lr += k * 0.6; lg += k * 0.3; lb += k * 0.17; }
 
-        // red alarm light in the back corner
+        // red alarm light in the back corner (it slowly pulses)
         dx = 1.95 - x; dy = 1.95 - y; dz = 2.2 - z;
         d2 = dx * dx + dy * dy + dz * dz; d = Math.sqrt(d2);
         k = (nx * dx + ny * dy + nz * dz) / d;
-        if (k > 0) { k /= 1 + 0.9 * d2; lr += k * 0.7; lg += k * 0.04; lb += k * 0.06; }
+        if (k > 0) { k *= alarmK / (1 + 0.9 * d2); lr += k * 0.7; lg += k * 0.04; lb += k * 0.06; }
+
+        // a red glow behind the joker that outlines him against the dark
+        dx = -0.45 - x; dy = 1.9 - y; dz = 1.55 - z;
+        d2 = dx * dx + dy * dy + dz * dz; d = Math.sqrt(d2);
+        k = (nx * dx + ny * dy + nz * dz) / d;
+        if (k > 0) { k *= 0.55 / (1 + 1.3 * d2); lr += k; lg += k * 0.02; lb += k * 0.05; }
 
         // the laser dot on the table
         dx = dotX - x; dy = TABLE_Y + 0.03 - y; dz = dotZ - z;
@@ -709,10 +750,6 @@
           k = Math.max(0, (nx * dx + ny * dy + nz * dz) / d) * 0.5 / (1 + 90 * d2);
           lr += k; lg += k * 0.02; lb += k * 0.03;
         }
-
-        // cold moonlight from the window
-        k = nx * -0.45 + ny * 0.35 + nz * 0.82;
-        if (k > 0) { lr += k * 0.03; lg += k * 0.045; lb += k * 0.075; }
 
         r *= lr; g *= lg; b *= lb;
       }
@@ -815,6 +852,7 @@
   /* ---------- 9. Animation, camera and the page ---------- */
 
   const pointer = { x: 0, y: 0 }, target = { x: 0, y: 0 };
+  let lean = 0, leanTarget = 0;     // the joker leans in when the box is opened
   let mouseSeen = false;
   window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
@@ -840,7 +878,7 @@
       top = r.top + window.scrollY;
       h = r.height;
     }
-    framing[which] = { ty: (top + h / 2) / vh, px: clamp(h * 0.68, 84, 170) / vh };
+    framing[which] = { ty: (top + h * 0.44) / vh, px: clamp(h * 0.74, 90, 185) / vh };
   }
 
   function frameCamera(t, still) {
@@ -866,21 +904,28 @@
     if (still) { pointer.x = 0; pointer.y = 0; }
     else {
       if (!mouseSeen) { target.x = 0.5 * Math.sin(t * 0.23); target.y = 0.22 * Math.sin(t * 0.31 + 1); }
-      pointer.x += (target.x - pointer.x) * 0.08;
-      pointer.y += (target.y - pointer.y) * 0.08;
+      pointer.x += (target.x - pointer.x) * 0.05;
+      pointer.y += (target.y - pointer.y) * 0.05;
     }
+    lean += ((still ? 1 : 0.05) * (leanTarget - lean));
 
-    // the joker watches your pointer, and tilts his head now and then
+    // the joker watches your pointer, tilts his head slowly, and twitches now and then
+    const twitch = m && (t % 6.7) < 0.16 ? 1 : 0;
     pose(head, NECK[0], NECK[1], NECK[2],
-      -pointer.x * 0.42, -pointer.y * 0.22 - 0.05,
-      m * (0.1 * Math.sin(t * 0.37) + 0.04 * Math.sin(t * 1.1)),
-      0, m * 0.004 * Math.sin(t * 1.4), 0);
+      -pointer.x * 0.42 + twitch * 0.1,
+      -pointer.y * 0.2 - 0.08 - lean * 0.04,
+      m * (0.16 * Math.sin(t * 0.29) + 0.05 * Math.sin(t * 0.83)) + twitch * 0.22,
+      0, m * 0.004 * Math.sin(t * 1.4) + lean * 0.015, -lean * 0.09);
+    pupilX = pointer.x;
+    pupilY = -pointer.y;
+    grinK = 1 + m * 0.05 * Math.sin(t * 0.45) - lean * 0.08;
+    alarmK = still ? 0.85 : 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.3));
 
     // drumming fingers
     fingersMoving.forEach((fg, i) => {
       const phase = ((t * 0.8) % 2.6) - (3 - i) * 0.13;
       const lift = m && phase > 0 && phase < 0.32 ? Math.sin(phase / 0.32 * Math.PI) * 0.5 : 0;
-      pose(fg.obj, fg.x, 0.812, DZ - 0.67, 0, lift, 0, 0, 0, 0);
+      pose(fg.obj, fg.x, 0.81, fg.z, 0, lift, 0, 0, 0, 0);
     });
 
     // the lamp swings a little
@@ -911,8 +956,8 @@
     triBuf.fill(-1);
     drawAll(cam, false);
     shade();
-    beam(-1.55, 2.05, 2.37, dotX, TABLE_Y + 0.003, dotZ, 0.5);
-    beam(-1.4, 1.8, 2.37, -0.95, 0, -0.35, 0.3);
+    beam(-2.0, 2.9, 1.1, dotX, TABLE_Y + 0.003, dotZ, 0.5);
+    beam(1.4, 2.9, 0.25, 1.05, 0, -0.85, 0.3);
     laserDot(dotX, TABLE_Y + 0.003, dotZ);
     if (!still) dust(t);
     present();
@@ -938,9 +983,10 @@
 
   function loop(now) {
     requestAnimationFrame(loop);
-    if (document.hidden || viewing) return;
+    if (document.hidden) return;
     const still = reduceMotion.matches;
-    if (still ? !dirty : (!dirty && now - last < FRAME_MS)) return;
+    const gap = viewing ? 1000 / 12 : FRAME_MS;
+    if (still ? !dirty : (!dirty && now - last < gap)) return;
     last = now;
     dirty = false;
     const t0 = performance.now();
@@ -977,6 +1023,10 @@
     },
     setViewing(on) {
       viewing = !!on;
+      dirty = true;
+    },
+    setMood(mood) {
+      leanTarget = mood === 'open' ? 1 : 0;
       dirty = true;
     },
     refresh() {

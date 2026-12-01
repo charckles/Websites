@@ -3,8 +3,8 @@
 ## `inside-arisu/` · Inside the Mind of Ryohei Arisu
 
 HSP3U final project ("Inside the Mind of a Fictional Character") by Charles Bian.
-An interactive deck of playing cards about Ryohei Arisu from *Alice in Borderland*:
-click the deck to deal, click a card to read it.
+An interactive deck of playing cards about Ryohei Arisu from *Alice in Borderland*, dealt by a
+joker in a dim 3D room: click the box to open it, click the deck to deal, click a card to read it.
 
 Plain HTML, CSS and JavaScript. No build step: open `inside-arisu/index.html` in a browser to preview.
 
@@ -22,7 +22,11 @@ inside-arisu/
 Open `inside-arisu/index.html`. Everything you can read on the page (title, name, card names,
 screen-reader descriptions, button labels) is in the **EDIT YOUR TEXT HERE** box at the top.
 The same box has two switches: `roundCorners` and `dealerRoom` (set it to `false` for a plain
-dark table instead of the 3D room). Keep the quote marks and commas. If the page says "The cards could not be dealt", a quote mark
+dark table instead of the 3D room).
+
+**Font:** the page is set in Baroque Text JF, a paid font from Adobe Fonts. To show it online,
+add it to a web project in Adobe Fonts and paste the project ID into `adobeFontsProject` in the
+edit box. Until then the page uses UnifrakturMaguntia, a free blackletter font that looks similar. Keep the quote marks and commas. If the page says "The cards could not be dealt", a quote mark
 or comma in that box went missing.
 
 ### Swap in your Canva cards

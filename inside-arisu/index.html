@@ -100,9 +100,12 @@ const SITE = {
 
   // Buttons and hints. You probably won't need to change these.
   labels: {
-    deckButton:    "Deal the cards",
-    dealHint:      "Click the deck to deal the cards",
-    dealHintTouch: "Tap the deck to deal the cards",
+    deckButton:     "Open the card box",
+    deckButtonOpen: "Take out the cards",
+    dealHint:       "Click the box to open it",
+    dealHintTouch:  "Tap the box to open it",
+    pullHint:       "Click the deck to take out the cards",
+    pullHintTouch:  "Tap the deck to take out the cards",
     pickHint:      "Click a card to read it",
     pickHintTouch: "Tap a card to read it",
     gather:        "Gather the cards",
@@ -120,17 +123,33 @@ const SITE = {
 
   // The 3D room behind the cards, with the joker dealer.
   // Change to false for a plain dark card table instead.
-  dealerRoom: true
+  dealerRoom: true,
+
+  // The font is Baroque Text JF, a paid font from Adobe Fonts, so most computers don't have it.
+  // To show it online: in Adobe Fonts, add Baroque Text JF to a web project and paste the
+  // project ID between the quote marks, e.g. "abc1234".
+  // Until then the page uses UnifrakturMaguntia, a free font in the same blackletter style.
+  adobeFontsProject: ""
 };
 </script>
 
 <!-- ========================= END OF EDIT AREA ========================= -->
 
+<script>
+  // loads Baroque Text JF from Adobe Fonts when a project ID is filled in above
+  if (typeof SITE !== "undefined" && SITE.adobeFontsProject) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "https://use.typekit.net/" + encodeURIComponent(SITE.adobeFontsProject) + ".css";
+    document.head.appendChild(link);
+  }
+</script>
+
 <meta name="theme-color" content="#050807">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='3' fill='%23efe9e0'/%3E%3Cpath d='M16 22s-6-3.7-6-8a3.2 3.2 0 0 1 6-1.6A3.2 3.2 0 0 1 22 14c0 4.3-6 8-6 8z' fill='%239e1b32'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=League+Spartan:wght@600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap">
 <link rel="stylesheet" href="style.css">
 <script src="scene.js" defer></script>
 <script src="script.js" defer></script>
@@ -151,11 +170,27 @@ const SITE = {
     <div class="dealer-window" id="dealer-window" aria-hidden="true"></div>
 
     <section class="deck-zone" id="deck-zone">
-      <button class="deck" id="deck" type="button">
+      <button class="deck" id="deck" type="button" data-stage="closed">
         <span class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="deck-face">
-          <img id="deck-img" alt="" draggable="false">
-          <span class="missing" aria-hidden="true"></span>
+        <!-- the card box: inside wall, the deck, the front panel, the lid -->
+        <span class="box">
+          <span class="box-inside"></span>
+          <span class="deck-face">
+            <img id="deck-img" alt="" draggable="false">
+            <span class="missing" aria-hidden="true"></span>
+          </span>
+          <span class="box-front">
+            <svg class="box-emblem" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <path d="M50 3 L93 50 L50 97 L7 50 Z" fill="none" stroke="#efe9e0" stroke-opacity=".5" stroke-width="1.4"/>
+              <path d="M50 12 L84 50 L50 88 L16 50 Z" fill="none" stroke="#ff2e43" stroke-opacity=".75" stroke-width="1"/>
+              <path d="M50 67 C38 59 31 52 31 44 C31 38 36 33.5 41.5 33.5 C45.5 33.5 48.5 36 50 39.5 C51.5 36 54.5 33.5 58.5 33.5 C64 33.5 69 38 69 44 C69 52 62 59 50 67 Z" fill="#9e1b32" stroke="#ff2e43" stroke-opacity=".6" stroke-width=".8"/>
+              <circle cx="50" cy="3" r="2" fill="#efe9e0" fill-opacity=".6"/>
+              <circle cx="50" cy="97" r="2" fill="#efe9e0" fill-opacity=".6"/>
+              <circle cx="7" cy="50" r="2" fill="#efe9e0" fill-opacity=".6"/>
+              <circle cx="93" cy="50" r="2" fill="#efe9e0" fill-opacity=".6"/>
+            </svg>
+          </span>
+          <span class="box-lid"><span class="lid-out"></span><span class="lid-in"></span></span>
         </span>
       </button>
       <p class="hint" id="deal-hint"></p>

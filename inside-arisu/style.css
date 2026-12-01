@@ -24,8 +24,9 @@
   --corner: 0.045;       /* corner radius as a share of the card width */
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --display: "League Spartan", "Inter Display", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --body: "DM Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Baroque Text JF if it is available (Adobe Fonts or installed), otherwise a free blackletter */
+  --display: "baroque-text-jf", "Baroque Text JF", "UnifrakturMaguntia", "Old English Text MT", Georgia, serif;
+  --body: var(--display);
 
   --shadow-rest: 0 1px 1px rgba(0, 0, 0, 0.45), 0 6px 14px rgba(0, 0, 0, 0.5);
   --shadow-lift: 0 2px 3px rgba(0, 0, 0, 0.4), 0 24px 38px rgba(0, 0, 0, 0.62), 0 16px 42px -14px rgba(255, 46, 67, 0.4);
@@ -40,6 +41,7 @@
 [hidden] { display: none !important; }
 
 html {
+  font-synthesis: none;   /* blackletter fonts come in one weight; don't fake bold */
   background: var(--felt-deep);
   scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
@@ -180,8 +182,8 @@ body::after {
 /* once the cards are dealt, the title shrinks to make room on the table */
 .table[data-state="dealt"] .eyebrow,
 .table[data-state="dealt"] .title::after { display: none; }
-.table[data-state="dealt"] .title { font-size: clamp(20px, 2.3vw, 28px); }
-.table[data-state="dealt"] .byline { margin-top: 4px; font-size: 14px; }
+.table[data-state="dealt"] .title { font-size: clamp(26px, 2.7vw, 34px); }
+.table[data-state="dealt"] .byline { margin-top: 2px; font-size: 17px; }
 .table[data-state="dealt"] .dealer-window { flex: 0 0 auto; min-height: 0; height: clamp(76px, 16vh, 170px); }
 .table[data-state="dealt"] .masthead { animation: hud-in 0.5s ease both; }
 .table[data-state="closed"] .masthead { animation: hud-in-again 0.5s ease both; }
@@ -190,17 +192,16 @@ body::after {
 @keyframes hud-in-again { from { opacity: 0; } to { opacity: 1; } }
 
 .eyebrow {
-  margin: 0 0 14px;
-  font: 600 12px/1.3 var(--body);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  margin: 0 0 12px;
+  font: 400 17px/1.3 var(--body);
+  letter-spacing: 0.03em;
   color: var(--laser);
 }
 
 .title {
   margin: 0;
-  font: 700 clamp(30px, 4.6vw, 54px)/1.04 var(--display);
-  letter-spacing: -0.005em;
+  font: 400 clamp(34px, 5vw, 62px)/1.05 var(--display);
+  letter-spacing: 0;
   text-wrap: balance;
 }
 
@@ -218,7 +219,7 @@ body::after {
 
 .byline {
   margin: 14px 0 0;
-  font: 500 clamp(15px, 1.5vw, 18px)/1.3 var(--body);
+  font: 400 clamp(19px, 1.9vw, 24px)/1.3 var(--body);
   letter-spacing: 0.02em;
   color: var(--ink-soft);
 }
@@ -228,7 +229,7 @@ body::after {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font: 500 14px/1.4 var(--body);
+  font: 400 18px/1.4 var(--body);
   letter-spacing: 0.03em;
   color: var(--muted);
 }
@@ -270,10 +271,10 @@ body::after {
   -webkit-tap-highlight-color: transparent;
 }
 
-.deck-zone { --deck-h: min(37vh, 340px, calc(62vw * var(--ratio))); }
+.deck-zone { --deck-h: min(33vh, 300px, calc(52vw * var(--ratio))); }
 
 @supports (height: 1svh) {
-  .deck-zone { --deck-h: min(37svh, 340px, calc(62vw * var(--ratio))); }
+  .deck-zone { --deck-h: min(33svh, 300px, calc(52vw * var(--ratio))); }
 }
 
 .deck-face {
@@ -300,14 +301,169 @@ body::after {
   border-radius: inherit;
 }
 
-.deck.is-waiting { visibility: hidden; }
+.deck.is-filling .deck-face { visibility: hidden; }
+
+/* ------------------------------------------------------------ the card box */
+
+.deck-zone {
+  --deck-w: calc(var(--deck-h) / var(--ratio));
+  --box-w: calc(var(--deck-w) * 1.12);
+  --box-h: calc(var(--deck-h) * 1.05);
+}
+
+.box {
+  position: relative;
+  display: block;
+  width: var(--box-w);
+  height: var(--box-h);
+}
+
+.box-inside,
+.box-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  transition: opacity 0.3s ease 0.3s;
+}
+
+.box-inside {
+  z-index: 1;
+  background: linear-gradient(#0b0304, #1c070a);
+  box-shadow: 0 26px 44px rgba(0, 0, 0, 0.62), 0 10px 16px rgba(0, 0, 0, 0.45);
+}
+
+.box .deck-face {
+  position: absolute;
+  z-index: 2;
+  left: calc((var(--box-w) - var(--deck-w)) / 2);
+  bottom: calc(var(--deck-h) * 0.022);
+}
+
+/* the front panel, with a thumb notch cut into the top */
+.box-front {
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 60%, rgba(255, 46, 67, 0.14), transparent 70%),
+    linear-gradient(165deg, #45101a 0%, #26080e 55%, #150508 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(239, 233, 224, 0.14),
+    inset 0 0 0 7px #1c060a,
+    inset 0 0 0 8px rgba(239, 233, 224, 0.3),
+    inset 0 -20px 30px rgba(0, 0, 0, 0.35);
+  -webkit-mask: radial-gradient(circle at 50% 0, transparent calc(var(--box-w) * 0.13), #000 calc(var(--box-w) * 0.13 + 1px));
+  mask: radial-gradient(circle at 50% 0, transparent calc(var(--box-w) * 0.13), #000 calc(var(--box-w) * 0.13 + 1px));
+}
+
+.box-emblem {
+  width: 56%;
+  margin-top: 16%;
+  filter: drop-shadow(0 0 6px rgba(255, 46, 67, 0.35));
+}
+
+/* the lid: hinged along the top edge */
+.box-lid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 19%;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+}
+
+.lid-out,
+.lid-in {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.lid-out {
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg, #4c121c, #2c0a11);
+  box-shadow: inset 0 0 0 1px rgba(239, 233, 224, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.45), 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+.lid-in {
+  border-radius: 3px 3px 7px 7px;
+  transform: rotateX(180deg);
+  background: linear-gradient(180deg, #8a7a62, #b3a385);
+}
+
+/* the rounded tuck flap at the lid's free edge */
+.lid-out::after,
+.lid-in::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: calc(var(--box-w) * 0.3);
+  height: calc(var(--box-w) * 0.14);
+  transform: translateX(-50%);
+  background: inherit;
+}
+
+.lid-out::after { top: 100%; border-radius: 0 0 999px 999px; background: #2c0a11; box-shadow: inset 0 -1px 0 rgba(239, 233, 224, 0.14); }
+.lid-in::after { bottom: 100%; border-radius: 999px 999px 0 0; background: #8a7a62; }
+
+/* closed: the deck slides in first, then the lid shuts */
+.deck[data-stage="closed"] .deck-face {
+  transform: none;
+  transition: transform 0.5s cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.deck[data-stage="closed"] .box-lid {
+  z-index: 5;
+  transform: perspective(800px) rotateX(0deg);
+  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) 0.3s, z-index 0s linear 0.55s, opacity 0.3s ease;
+}
+
+/* open: the lid flips back and the deck peeks out */
+.deck[data-stage="open"] .box-lid,
+.deck[data-stage="out"] .box-lid {
+  z-index: 0;
+  transform: perspective(800px) rotateX(-160deg);
+  transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1), z-index 0s linear 0.2s, opacity 0.3s ease 0.3s;
+}
+
+.deck[data-stage="open"] .deck-face {
+  transform: translateY(-24%);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s;
+}
+
+@media (hover: hover) {
+  .deck[data-stage="open"]:hover .deck-face {
+    transform: translateY(-29%);
+    transition-delay: 0s;
+  }
+}
+
+/* out: the deck comes all the way out and the box fades away */
+.deck[data-stage="out"] .deck-face {
+  transform: translateY(-112%);
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.deck[data-stage="out"] .box-inside,
+.deck[data-stage="out"] .box-front,
+.deck[data-stage="out"] .box-lid { opacity: 0; }
+
+.deck[data-stage="out"] .reticle { opacity: 0; animation: none; }
+
+.deck[data-stage="closed"] .box-inside,
+.deck[data-stage="closed"] .box-front { transition: opacity 0.3s ease; }
+
+.deck.no-anim,
+.deck.no-anim * { transition: none !important; }
 
 /* red targeting brackets around the deck */
 .reticle {
   position: absolute;
   inset: -18px -18px -24px;
   pointer-events: none;
-  transition: inset 0.3s var(--ease-out);
+  transition: inset 0.3s var(--ease-out), opacity 0.3s ease;
   animation: reticle-pulse 2.8s ease-in-out infinite;
 }
 
@@ -386,7 +542,7 @@ body::after {
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 600 15px/1.2 var(--body);
+  font: 400 19px/1.2 var(--body);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -412,7 +568,7 @@ body::after {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 600 14px/1 var(--body);
+  font: 400 18px/1 var(--body);
   color: var(--ink);
   background: var(--button-bg);
   border: 1px solid var(--line);
@@ -628,8 +784,19 @@ body::after {
 .viewer-shade {
   position: fixed;
   inset: 0;
-  background: rgba(3, 5, 4, 0.96);
+  background: rgba(3, 5, 4, 0.94);
 }
+
+/* with the 3D room on, the backdrop is see-through and the table fades away,
+   so the room and the joker stay dimly visible behind the card you are reading */
+.has-room .viewer-shade {
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, rgba(3, 4, 4, 0.42), rgba(3, 4, 4, 0.7));
+}
+
+.table { transition: opacity 0.3s ease; }
+html.is-reading .table { opacity: 0; }
+
+.viewer-caption, .viewer-count { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9); }
 
 .viewer-top {
   grid-area: cap;
@@ -650,14 +817,13 @@ body::after {
 }
 
 .viewer-rank {
-  font: 600 11px/1.2 var(--body);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font: 400 16px/1.2 var(--body);
+  letter-spacing: 0.02em;
   color: var(--laser);
 }
 
 .viewer-name {
-  font: 700 19px/1.2 var(--display);
+  font: 400 25px/1.15 var(--display);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -675,9 +841,8 @@ body::after {
   position: relative;
   z-index: 3;
   margin: 0;
-  font: 500 14px/1 var(--body);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
+  font: 400 18px/1 var(--body);
+  letter-spacing: 0.06em;
   color: var(--ink-soft);
 }
 
@@ -758,7 +923,7 @@ body::after {
       "prev  count next";
   }
   .viewer-top { padding: 0 8px 0 16px; }
-  .viewer-name { font-size: 17px; }
+  .viewer-name { font-size: 21px; }
   .viewer-close { justify-self: end; margin-right: 10px; width: 44px; height: 44px; }
   .nav { width: 48px; height: 48px; }
   .nav-prev { justify-self: start; margin-left: 16px; }
@@ -780,7 +945,7 @@ body::after {
     max-width: calc(var(--side, 200px) - 36px);
     padding: 0;
   }
-  .viewer-name { white-space: normal; font-size: 17px; }
+  .viewer-name { white-space: normal; font-size: 21px; }
   .viewer-count { position: fixed; left: 20px; bottom: 16px; }
   .viewer-close { position: fixed; top: 12px; right: 16px; width: 44px; height: 44px; }
   .nav { position: fixed; top: calc(50% - 26px); }
@@ -810,7 +975,7 @@ body::after {
   font: 400 16px/1.5 var(--body);
 }
 
-.setup-error h1 { margin: 0 0 10px; font: 700 22px/1.2 var(--display); }
+.setup-error h1 { margin: 0 0 10px; font: 400 28px/1.2 var(--display); }
 .setup-error p { margin: 0; color: var(--ink-soft); }
 
 /* ------------------------------------------------- reduce motion */

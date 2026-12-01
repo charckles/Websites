@@ -19,9 +19,12 @@
   const cards = cfg.cards;
   const total = cards.length;
   const L = Object.assign({
-    deckButton: 'Deal the cards',
-    dealHint: 'Click the deck to deal the cards',
-    dealHintTouch: 'Tap the deck to deal the cards',
+    deckButton: 'Open the card box',
+    deckButtonOpen: 'Take out the cards',
+    dealHint: 'Click the box to open it',
+    dealHintTouch: 'Tap the box to open it',
+    pullHint: 'Click the deck to take out the cards',
+    pullHintTouch: 'Tap the deck to take out the cards',
     pickHint: 'Click a card to read it',
     pickHintTouch: 'Tap a card to read it',
     gather: 'Gather the cards',
@@ -123,7 +126,6 @@
 
   if (cfg.roundCorners === false) root.classList.add('square-corners');
 
-  els.deck.setAttribute('aria-label', L.deckButton);
   $('gather-label').textContent = L.gather;
   els.prev.setAttribute('aria-label', L.previous);
   els.next.setAttribute('aria-label', L.next);
@@ -131,10 +133,24 @@
 
   function updateHints() {
     const touch = touchFirst.matches;
-    els.dealHint.textContent = touch ? L.dealHintTouch : L.dealHint;
+    const open = els.deck.dataset.stage !== 'closed';
+    els.dealHint.textContent = open ? (touch ? L.pullHintTouch : L.pullHint) : (touch ? L.dealHintTouch : L.dealHint);
     els.pickHint.textContent = touch ? L.pickHintTouch : L.pickHint;
+    els.dealHint.style.visibility = els.deck.dataset.stage === 'out' ? 'hidden' : '';
   }
-  updateHints();
+
+  // The card box: 'closed' (lid shut), 'open' (deck peeking out), 'out' (deck pulled out, box gone)
+  function setStage(stage, instant) {
+    if (instant) els.deck.classList.add('no-anim');
+    els.deck.dataset.stage = stage;
+    els.deck.setAttribute('aria-label', stage === 'open' ? L.deckButtonOpen : L.deckButton);
+    updateHints();
+    if (instant) {
+      void els.deck.offsetWidth;
+      els.deck.classList.remove('no-anim');
+    }
+  }
+  setStage('closed', true);
   if (touchFirst.addEventListener) touchFirst.addEventListener('change', updateHints);
 
   /* ---------- 3. Build the deck and the cards ---------- */
@@ -308,10 +324,25 @@
     return wait((order.length - 1) * stagger + FLIP_MS + 40);
   }
 
-  async function deal() {
+  // first click opens the box, second click pulls the deck out and deals it
+  async function onDeck() {
     if (busy || state !== 'closed') return;
     busy = true;
+    if (els.deck.dataset.stage !== 'open') {
+      setStage('open');
+      room('setMood', 'open');
+      await wait(reduced() ? 0 : 850);
+      busy = false;
+      return;
+    }
     const keyboard = document.activeElement === els.deck && els.deck.matches(':focus-visible');
+    setStage('out');
+    await wait(reduced() ? 0 : 680);
+    room('setMood', 'calm');
+    await deal(keyboard);
+  }
+
+  async function deal(keyboard) {
     const from = els.deckImg.parentElement.getBoundingClientRect();
 
     state = 'dealt';
@@ -359,9 +390,10 @@
     els.deckZone.hidden = false;
     window.scrollTo(0, 0);
     room('setState', 'closed');
+    setStage('out', true);
 
     if (!reduced()) {
-      els.deck.classList.add('is-waiting');
+      els.deck.classList.add('is-filling');
       const to = els.deckImg.parentElement.getBoundingClientRect();
       await Promise.all(rects.map((r, i) => {
         const f = makeFlyer(r, i);
@@ -371,14 +403,17 @@
           { transform: moveTo(r, end) }
         ], { duration: 480, delay: (total - 1 - i) * 45, easing: EASE_IN_OUT, fill: 'both' });
       }));
-      els.deck.classList.remove('is-waiting');
+      els.deck.classList.remove('is-filling');
       els.flyLayer.replaceChildren();
     }
+    // the deck slides back into the box and the lid closes
+    setStage('closed', reduced());
+    await wait(reduced() ? 0 : 950);
     busy = false;
     els.deck.focus({ preventScroll: true });
   }
 
-  els.deck.addEventListener('click', deal);
+  els.deck.addEventListener('click', onDeck);
   els.gather.addEventListener('click', gather);
 
   /* ---------- 6. The enlarged view ---------- */
@@ -464,7 +499,7 @@
 
     fillViewer(i);
     els.vStatus.textContent = '';
-    root.classList.add('is-viewing');
+    root.classList.add('is-viewing', 'is-reading');
     els.viewer.showModal();
     room('setViewing', true);
     els.viewer.classList.toggle('is-zoomed', isZoomed());
@@ -489,6 +524,7 @@
     closing = true;
     busy = true;
     navToken++;
+    root.classList.remove('is-reading');
     const i = current;
 
     els.vCard.getAnimations().forEach((a) => a.cancel());
@@ -514,7 +550,7 @@
     viewing = false;
     if (els.viewer.getAnimations) els.viewer.getAnimations({ subtree: true }).forEach((a) => a.cancel());
     if (els.viewer.open) els.viewer.close();
-    root.classList.remove('is-viewing');
+    root.classList.remove('is-viewing', 'is-reading');
     room('setViewing', false);
     slots.forEach((s) => s.el.classList.remove('is-lifted'));
     closing = false;
@@ -665,5 +701,10 @@
   });
 
   // fonts change the header height, which changes how much room the cards get
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutSpread);
+  if (document.fonts) {
+    if (document.fonts.ready) document.fonts.ready.then(layoutSpread);
+    if (document.fonts.addEventListener) {
+      document.fonts.addEventListener('loadingdone', () => { layoutSpread(); room('refresh'); });
+    }
+  }
 })();
