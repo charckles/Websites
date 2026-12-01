@@ -13,6 +13,7 @@ inside-arisu/
   index.html   ← all the words on the page (edit the box at the top)
   style.css    ← colours and layout
   script.js    ← dealing, flipping, the enlarged view
+  scene.js     ← the 3D room with the joker dealer, drawn in code (no images)
   cards/       ← 1.png … 11.png are the card faces, 12.png is the card back
 ```
 
@@ -20,7 +21,8 @@ inside-arisu/
 
 Open `inside-arisu/index.html`. Everything you can read on the page (title, name, card names,
 screen-reader descriptions, button labels) is in the **EDIT YOUR TEXT HERE** box at the top.
-Keep the quote marks and commas. If the page says "The cards could not be dealt", a quote mark
+The same box has two switches: `roundCorners` and `dealerRoom` (set it to `false` for a plain
+dark table instead of the 3D room). Keep the quote marks and commas. If the page says "The cards could not be dealt", a quote mark
 or comma in that box went missing.
 
 ### Swap in your Canva cards

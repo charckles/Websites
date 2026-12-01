@@ -104,6 +104,36 @@ body::after {
 .laser-left { left: 5vw; transform: rotate(-13deg); }
 .laser-right { right: 5vw; transform: rotate(13deg); }
 
+/* the 3D room (scene.js draws a small picture; the browser blows it up into big pixels) */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+
+.scene.is-ready { opacity: 1; }
+
+/* darkens the top so the title stays easy to read */
+.scene-shade {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(3, 4, 4, 0.78) 0%, rgba(3, 4, 4, 0.4) 16%, rgba(3, 4, 4, 0) 32%);
+}
+
+.has-room .scene-shade { display: block; }
+.has-room .lasers { display: none; }
+.has-room body::after { display: none; }
+
 .sr-only {
   position: absolute !important;
   width: 1px;
@@ -134,7 +164,30 @@ body::after {
   flex-direction: column;
 }
 
-.masthead { text-align: center; }
+.masthead {
+  position: relative;
+  text-align: center;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.8);
+}
+
+/* the gap where the joker dealer's face shows through */
+.dealer-window {
+  flex: 1 1 auto;
+  min-height: clamp(84px, 18vh, 240px);
+  pointer-events: none;
+}
+
+/* once the cards are dealt, the title shrinks to make room on the table */
+.table[data-state="dealt"] .eyebrow,
+.table[data-state="dealt"] .title::after { display: none; }
+.table[data-state="dealt"] .title { font-size: clamp(20px, 2.3vw, 28px); }
+.table[data-state="dealt"] .byline { margin-top: 4px; font-size: 14px; }
+.table[data-state="dealt"] .dealer-window { flex: 0 0 auto; min-height: 0; height: clamp(76px, 16vh, 170px); }
+.table[data-state="dealt"] .masthead { animation: hud-in 0.5s ease both; }
+.table[data-state="closed"] .masthead { animation: hud-in-again 0.5s ease both; }
+
+@keyframes hud-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hud-in-again { from { opacity: 0; } to { opacity: 1; } }
 
 .eyebrow {
   margin: 0 0 14px;
@@ -193,14 +246,17 @@ body::after {
 /* ------------------------------------------------------------ the deck */
 
 .deck-zone {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 40px;
-  padding: 40px 0 24px;
+  gap: 34px;
+  padding: 22px 0 8px;
 }
+
+.hint { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9); }
+.has-room .hint { color: var(--ink-soft); }
 
 .deck {
   position: relative;
@@ -214,10 +270,10 @@ body::after {
   -webkit-tap-highlight-color: transparent;
 }
 
-.deck-zone { --deck-h: min(46vh, 400px, calc(66vw * var(--ratio))); }
+.deck-zone { --deck-h: min(37vh, 340px, calc(62vw * var(--ratio))); }
 
 @supports (height: 1svh) {
-  .deck-zone { --deck-h: min(46svh, 400px, calc(66vw * var(--ratio))); }
+  .deck-zone { --deck-h: min(37svh, 340px, calc(62vw * var(--ratio))); }
 }
 
 .deck-face {
@@ -315,13 +371,15 @@ body::after {
 .toolbar {
   width: 100%;
   max-width: var(--spread-w);
-  margin: 26px 0 22px;
+  margin: 6px 0 20px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 20px;
 }
+
+.progress, .toolbar .hint { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95); }
 
 .progress {
   margin: 0;
@@ -381,7 +439,7 @@ body::after {
 }
 
 @media (max-width: 640px) {
-  .toolbar { margin: 22px 0 18px; }
+  .toolbar { margin: 4px 0 16px; }
   .toolbar .hint { order: 3; flex-basis: 100%; justify-content: center; }
 }
 

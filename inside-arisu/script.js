@@ -49,6 +49,8 @@
   const TILTS = [-2.2, 1.4, -0.8, 2, -1.5, 0.9, 1.8, -1.2, 0.6, -1.9, 1.1, -0.6];
   const CHECK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
+  // tell the 3D room (scene.js) what is happening, if it is switched on
+  const room = (method, arg) => { if (window.CardRoom && window.CardRoom[method]) window.CardRoom[method](arg); };
   const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const tilt = (i) => TILTS[i % TILTS.length];
@@ -319,6 +321,7 @@
     els.deckZone.hidden = true;
     els.spreadZone.hidden = false;
     layoutSpread();
+    room('setState', 'dealt');
 
     if (!reduced()) {
       const rects = slots.map((s) => s.el.getBoundingClientRect());
@@ -355,6 +358,7 @@
     els.spreadZone.hidden = true;
     els.deckZone.hidden = false;
     window.scrollTo(0, 0);
+    room('setState', 'closed');
 
     if (!reduced()) {
       els.deck.classList.add('is-waiting');
@@ -462,6 +466,7 @@
     els.vStatus.textContent = '';
     root.classList.add('is-viewing');
     els.viewer.showModal();
+    room('setViewing', true);
     els.viewer.classList.toggle('is-zoomed', isZoomed());
     fitViewerCard();
     s.el.classList.add('is-lifted');
@@ -510,6 +515,7 @@
     if (els.viewer.getAnimations) els.viewer.getAnimations({ subtree: true }).forEach((a) => a.cancel());
     if (els.viewer.open) els.viewer.close();
     root.classList.remove('is-viewing');
+    room('setViewing', false);
     slots.forEach((s) => s.el.classList.remove('is-lifted'));
     closing = false;
     busy = false;

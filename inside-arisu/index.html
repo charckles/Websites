@@ -116,7 +116,11 @@ const SITE = {
 
   // Card corners are rounded like real playing cards.
   // Change to false if your images already have their own rounded corners.
-  roundCorners: true
+  roundCorners: true,
+
+  // The 3D room behind the cards, with the joker dealer.
+  // Change to false for a plain dark card table instead.
+  dealerRoom: true
 };
 </script>
 
@@ -128,9 +132,12 @@ const SITE = {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=League+Spartan:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<script src="scene.js" defer></script>
 <script src="script.js" defer></script>
 </head>
 <body>
+  <canvas class="scene" id="scene" aria-hidden="true"></canvas>
+  <div class="scene-shade" aria-hidden="true"></div>
   <div class="lasers" aria-hidden="true"><span class="laser laser-left"></span><span class="laser laser-right"></span></div>
 
   <main class="table" id="table" data-state="closed">
@@ -139,6 +146,9 @@ const SITE = {
       <h1 class="title" data-text="title"></h1>
       <p class="byline" data-text="author"></p>
     </header>
+
+    <!-- an empty gap so the joker dealer's face shows through -->
+    <div class="dealer-window" id="dealer-window" aria-hidden="true"></div>
 
     <section class="deck-zone" id="deck-zone">
       <button class="deck" id="deck" type="button">
