@@ -519,7 +519,7 @@
   /* ---------- 6. Colours and lights ---------- */
 
   let mr = 0, mg = 0, mb = 0, me = 0;   // the colour of the current pixel, and whether it glows
-  let eyeGlow = 1, alarmK = 1;
+  let eyeGlow = 1, alarmK = 1, lampK = 1;   // lampK: how bright the hanging lamp is (it flickers)
 
   function heartShape(x, y) {
     const a = x * x + y * y - 1;
@@ -546,7 +546,7 @@
   }
 
   // the joker's painted mask
-  let pupilX = 0, pupilY = 0, grinK = 1;
+  let pupilX = 0, pupilY = 0, grinK = 1, jawK = 0;
   const CRACKS = [
     [0.12, 0.98, 0.03, 0.72], [0.03, 0.72, 0.17, 0.54], [0.17, 0.54, 0.08, 0.38],
     [-0.52, 0.84, -0.38, 0.62], [-0.38, 0.62, -0.58, 0.45], [0.58, -0.28, 0.7, -0.56]
@@ -586,7 +586,7 @@
     if (v < -0.02 && v > -0.14 && au < 0.07 * ((-0.02 - v) / 0.12)) { mr = 0.02; mg = 0.01; mb = 0.012; return; }
 
     // a stretched grin with sharp teeth, reaching up the cheeks
-    const top = -0.27 + 0.42 * u * u * grinK, bot = -0.6 + 0.88 * u * u * grinK;
+    const top = -0.27 + 0.42 * u * u * grinK, bot = -0.6 - jawK * 0.16 + 0.88 * u * u * grinK;
     if (v < top && v > bot) {
       const f = u * 13 + 40, gap = Math.abs(f - Math.floor(f) - 0.5) * 2;
       if (v > top - 0.13 * (1 - gap) || v < bot + 0.1 * (1 - gap)) { mr = 0.6; mg = 0.54; mb = 0.38; }
@@ -652,8 +652,8 @@
         mr = 0.13 + n; mg = 0.13 + n * 0.8; mb = 0.12 + n * 0.6;
         return;
       }
-      case SHADE_IN: mr = 0.85; mg = 0.62; mb = 0.36; me = 1; return;
-      case BULB: mr = 2.2; mg = 1.9; mb = 1.3; me = 1; return;
+      case SHADE_IN: { const k = 0.05 + 0.95 * lampK; mr = 0.85 * k; mg = 0.62 * k; mb = 0.36 * k; me = 1; return; }
+      case BULB: { const k = 0.08 + 0.92 * lampK; mr = 2.2 * k; mg = 1.9 * k; mb = 1.3 * k; me = 1; return; }
       case SUIT: {
         const a = Math.floor(u * 10 + v * 6), b = Math.floor(u * 10 - v * 6);
         if ((a + b) & 1) { mr = 0.15; mg = 0.012; mb = 0.025; } else { mr = 0.022; mg = 0.02; mb = 0.026; }
@@ -718,7 +718,7 @@
         if (k > 0) {
           const spot = smooth(0.12, 0.86, -(dx * lamp.dx + dy * lamp.dy + dz * lamp.dz));
           if (spot > 0) {
-            k *= spot * 2.3 / (1 + 0.8 * d2);
+            k *= spot * 2.3 * lampK / (1 + 0.8 * d2);
             if (k > 0.003) k *= shadowAt(x, y, z) * 0.9 + 0.1;
             lr += k; lg += k * 0.78; lb += k * 0.52;
           }
@@ -728,7 +728,7 @@
         dx = -x; dy = 0.83 - y; dz = 0.05 - z;
         d2 = dx * dx + dy * dy + dz * dz; d = Math.sqrt(d2);
         k = (nx * dx + ny * dy + nz * dz) / d;
-        if (k > 0 && ny < 0.2) { k *= 0.9 / (1 + 4 * d2); lr += k * 0.6; lg += k * 0.3; lb += k * 0.17; }
+        if (k > 0 && ny < 0.2) { k *= (0.15 + 0.75 * lampK) / (1 + 4 * d2); lr += k * 0.6; lg += k * 0.3; lb += k * 0.17; }
 
         // red alarm light in the back corner (it slowly pulses)
         dx = 1.95 - x; dy = 1.95 - y; dz = 2.2 - z;
@@ -821,7 +821,7 @@
       const d = Math.hypot(dx, dy, dz) || 1;
       const spot = smooth(0.6, 0.95, (dx * lamp.dx + dy * lamp.dy + dz * lamp.dz) / d);
       if (spot <= 0 || !toScreen(x, y, z, A3)) continue;
-      glowAt(Math.round(A3[0]), Math.round(A3[1]), 1 / A3[2], 0.16 * spot, 1, 0.85, 0.6);
+      glowAt(Math.round(A3[0]), Math.round(A3[1]), 1 / A3[2], 0.16 * spot * lampK, 1, 0.85, 0.6);
     }
   }
 
@@ -861,6 +861,42 @@
     target.y = clamp(e.clientY / window.innerHeight * 2 - 1, -1, 1);
   }, { passive: true });
   document.addEventListener('mouseleave', () => { mouseSeen = false; });
+
+  // tell the rest of the page (sound, floating dust) what the room is doing
+  const tell = (name, detail) => document.dispatchEvent(new CustomEvent('room:' + name, { detail }));
+
+  // The lamp flickers every so often. Each pattern is a list of [seconds, brightness].
+  // Every step lasts at least 0.14 s, so it never flashes more than about 3 times a second.
+  const FLICKERS = [
+    [[0.14, 0.22], [0.24, 1], [0.3, 0.1], [0.2, 0.7]],
+    [[0.6, 0.04], [0.16, 0.55], [0.28, 0.08], [0.22, 0.8]],
+    [[0.2, 0.35], [0.36, 1], [0.16, 0.12]]
+  ];
+  let flickerAt = 8, flicker = null, lampSaid = 1;
+
+  function lampLevel(t) {
+    if (Math.abs(t - flickerAt) > 120) flickerAt = t + 6;        // the tab was asleep: start the count again
+    if (!flicker && t >= flickerAt) flicker = { start: t, steps: FLICKERS[Math.floor(Math.random() * FLICKERS.length)] };
+    if (flicker) {
+      let s = t - flicker.start;
+      for (let i = 0; i < flicker.steps.length; i++) {
+        if (s < flicker.steps[i][0]) return flicker.steps[i][1];
+        s -= flicker.steps[i][0];
+      }
+      flicker = null;
+      flickerAt = t + 11 + Math.random() * 13;
+    }
+    return 1;
+  }
+
+  // The joker grins wider at his own card, and drums his claws if nobody does anything.
+  let grinNow = 0, grinGoal = 0, grinSlow = false, idleK = 0, lastT = 0;
+  let lastInput = performance.now() / 1000;
+  const IDLE_S = 14;                    // seconds without input before he gets impatient
+  ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((type) => {
+    window.addEventListener(type, () => { lastInput = performance.now() / 1000; }, { passive: true });
+  });
+  const fingerUp = [false, false, false, false];
 
   // where the camera sits for the closed deck and for the dealt cards
   const EYES = { closed: [0, 1.3, -1.7], dealt: [0, 1.8, -1.3] };
@@ -908,23 +944,46 @@
       pointer.y += (target.y - pointer.y) * 0.05;
     }
     lean += ((still ? 1 : 0.05) * (leanTarget - lean));
+    const dt = clamp(t - lastT, 0, 0.25);
+    lastT = t;
+
+    // the lamp flickers now and then
+    lampK = still ? 1 : lampLevel(t);
+    if (lampK !== lampSaid) { lampSaid = lampK; tell('lamp', { level: lampK }); }
+
+    // a huge grin when you look at the Joker card; it fades slowly after you close it
+    const g = still ? grinGoal : grinNow + (grinGoal - grinNow) * (1 - Math.exp(-dt * (grinGoal > grinNow ? 6 : grinSlow ? 0.3 : 1.4)));
+    grinNow = g;
+    const idle = !still && !viewing && t - lastInput > IDLE_S;
+    idleK += ((idle ? 1 : 0) - idleK) * (1 - Math.exp(-dt * 1.5));
 
     // the joker watches your pointer, tilts his head slowly, and twitches now and then
-    const twitch = m && (t % 6.7) < 0.16 ? 1 : 0;
+    const twitch = m && (t % (idle ? 3.1 : 6.7)) < 0.16 ? 1 : 0;
     pose(head, NECK[0], NECK[1], NECK[2],
       -pointer.x * 0.42 + twitch * 0.1,
-      -pointer.y * 0.2 - 0.08 - lean * 0.04,
-      m * (0.16 * Math.sin(t * 0.29) + 0.05 * Math.sin(t * 0.83)) + twitch * 0.22,
-      0, m * 0.004 * Math.sin(t * 1.4) + lean * 0.015, -lean * 0.09);
+      -pointer.y * 0.2 - 0.08 - lean * 0.04 - g * 0.06,
+      m * (0.16 * Math.sin(t * 0.29) + 0.05 * Math.sin(t * 0.83)) + twitch * 0.22 + g * 0.3 + idleK * 0.12,
+      0, m * 0.004 * Math.sin(t * 1.4) + lean * 0.015, -lean * 0.09 - g * 0.07 - idleK * 0.04);
     pupilX = pointer.x;
     pupilY = -pointer.y;
-    grinK = 1 + m * 0.05 * Math.sin(t * 0.45) - lean * 0.08;
+    grinK = 1 + m * 0.05 * Math.sin(t * 0.45) - lean * 0.08 + g * 0.3;
+    jawK = g;
     alarmK = still ? 0.85 : 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.3));
 
-    // drumming fingers
+    // his claws: a lazy tap now and then, or fast impatient drumming when nobody moves
     fingersMoving.forEach((fg, i) => {
-      const phase = ((t * 0.8) % 2.6) - (3 - i) * 0.13;
-      const lift = m && phase > 0 && phase < 0.32 ? Math.sin(phase / 0.32 * Math.PI) * 0.5 : 0;
+      let lift = 0;
+      if (m) {
+        const slow = (t % 9) - (3 - i) * 0.13;
+        if (slow > 0 && slow < 0.32) lift = Math.sin(slow / 0.32 * Math.PI) * 0.5;
+        if (idleK > 0.5) {
+          const fast = (t % 1.15) - (3 - i) * 0.11;
+          if (fast > 0 && fast < 0.24) lift = Math.sin(fast / 0.24 * Math.PI) * 0.6;
+        }
+      }
+      // the moment a claw comes back down, it taps the table
+      if (fingerUp[i] && lift === 0) tell('tap', { finger: i, impatient: idleK > 0.5 });
+      fingerUp[i] = lift > 0;
       pose(fg.obj, fg.x, 0.81, fg.z, 0, lift, 0, 0, 0, 0);
     });
 
@@ -938,7 +997,8 @@
     lampCam.down(lamp.x, lamp.y, lamp.z, lamp.dx, lamp.dy, lamp.dz);
 
     // glowing eyes that blink every few seconds
-    eyeGlow = still ? 1 : ((t % 5.3) < 0.14 ? 0 : 0.85 + 0.15 * Math.sin(t * 7.3));
+    eyeGlow = still ? 1 : ((t % 5.3) < 0.14 && g < 0.5 ? 0 : 0.85 + 0.15 * Math.sin(t * 7.3));
+    eyeGlow *= 1 + 0.5 * (1 - lampK) + 0.45 * g;     // brighter in the dark, and when he grins
 
     // a laser sight wandering across the table
     dotX = still ? -0.32 : 0.42 * Math.sin(t * 0.21) + 0.16 * Math.sin(t * 0.77);
@@ -1027,6 +1087,18 @@
     },
     setMood(mood) {
       leanTarget = mood === 'open' ? 1 : 0;
+      dirty = true;
+    },
+    // 'hover' (a card he likes is under the mouse), 'open' (it is being read) or 'off'
+    setJoker(how) {
+      grinSlow = grinGoal === 1 && how === 'off';
+      grinGoal = how === 'open' ? 1 : how === 'hover' ? 0.55 : 0;
+      dirty = true;
+    },
+    // make the lamp flicker right now
+    flicker() {
+      if (reduceMotion.matches) return;
+      flicker = { start: performance.now() / 1000, steps: FLICKERS[1] };
       dirty = true;
     },
     refresh() {

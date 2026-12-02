@@ -114,7 +114,8 @@ const SITE = {
     readMark:      "read",
     previous:      "Previous card",
     next:          "Next card",
-    close:         "Close"
+    close:         "Close",
+    sound:         "Sound"
   },
 
   // Card corners are rounded like real playing cards.
@@ -124,6 +125,14 @@ const SITE = {
   // The 3D room behind the cards, with the joker dealer.
   // Change to false for a plain dark card table instead.
   dealerRoom: true,
+
+  // Sound (a low hum, a clock, card sounds, the joker's claws). It always starts OFF;
+  // visitors turn it on with the speaker button. Change to false to remove the button.
+  sound: true,
+
+  // Dust and embers floating in the air, behind the box and the cards.
+  // Change to false to turn them off.
+  floatingDust: true,
 
   // The font is Baroque Text JF, a paid font from Adobe Fonts, so most computers don't have it.
   // To show it online: in Adobe Fonts, add Baroque Text JF to a web project and paste the
@@ -152,11 +161,13 @@ const SITE = {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap">
 <link rel="stylesheet" href="style.css">
 <script src="scene.js" defer></script>
+<script src="ambience.js" defer></script>
 <script src="script.js" defer></script>
 </head>
 <body>
   <canvas class="scene" id="scene" aria-hidden="true"></canvas>
   <div class="scene-shade" aria-hidden="true"></div>
+  <canvas class="dust" id="dust" aria-hidden="true"></canvas>
   <div class="lasers" aria-hidden="true"><span class="laser laser-left"></span><span class="laser laser-right"></span></div>
 
   <main class="table" id="table" data-state="closed">
@@ -229,6 +240,12 @@ const SITE = {
       <ul class="spread" id="spread"></ul>
     </section>
   </main>
+
+  <!-- sound on/off (ambience.js) -->
+  <button class="icon-btn sound-btn" id="sound" type="button" aria-pressed="false">
+    <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/></svg>
+    <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+  </button>
 
   <div class="fly-layer" id="fly-layer" aria-hidden="true"></div>
 

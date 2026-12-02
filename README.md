@@ -14,6 +14,7 @@ inside-arisu/
   style.css    ← colours and layout
   script.js    ← dealing, flipping, the enlarged view
   scene.js     ← the 3D room with the joker dealer, drawn in code (no images)
+  ambience.js  ← sound (made in code, no sound files) and the floating dust
   cards/       ← 1.png … 11.png are the card faces, 12.png is the card back
 ```
 
@@ -21,8 +22,15 @@ inside-arisu/
 
 Open `inside-arisu/index.html`. Everything you can read on the page (title, name, card names,
 screen-reader descriptions, button labels) is in the **EDIT YOUR TEXT HERE** box at the top.
-The same box has two switches: `roundCorners` and `dealerRoom` (set it to `false` for a plain
-dark table instead of the 3D room).
+The same box has these switches (set any of them to `false`):
+
+- `roundCorners`: rounded card corners
+- `dealerRoom`: the 3D room (`false` gives a plain dark table)
+- `sound`: the speaker button in the top corner. Sound always starts off for a new visitor.
+- `floatingDust`: dust and embers floating behind the box and the cards
+
+The joker grins at any card whose `rank` or `name` contains the word "Joker"; opening it makes
+the lamp flicker. If nobody touches anything for about 14 seconds, he drums his claws.
 
 **Font:** the page is set in Baroque Text JF, a paid font from Adobe Fonts. To show it online,
 add it to a web project in Adobe Fonts and paste the project ID into `adobeFontsProject` in the

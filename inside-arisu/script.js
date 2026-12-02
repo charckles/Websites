@@ -54,6 +54,10 @@
 
   // tell the 3D room (scene.js) what is happening, if it is switched on
   const room = (method, arg) => { if (window.CardRoom && window.CardRoom[method]) window.CardRoom[method](arg); };
+  // play a sound (ambience.js); does nothing while the sound is off
+  const sfx = (name, options) => { if (window.Ambience) window.Ambience.play(name, options); };
+  // the joker dealer reacts to any card whose rank or name says "Joker"
+  const isJoker = (i) => i >= 0 && /joker/i.test((cards[i].rank || '') + ' ' + (cards[i].name || ''));
   const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const tilt = (i) => TILTS[i % TILTS.length];
@@ -277,6 +281,13 @@
     front.addEventListener('load', () => { if (i === 0 && !els.deckImg.naturalWidth) setRatio(front); });
 
     btn.addEventListener('click', () => openCard(i));
+    if (isJoker(i)) {
+      const notice = (on) => { if (!viewing && state === 'dealt') room('setJoker', on ? 'hover' : 'off'); };
+      btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') notice(true); });
+      btn.addEventListener('pointerleave', () => notice(false));
+      btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) notice(true); });
+      btn.addEventListener('blur', () => notice(false));
+    }
     li.appendChild(btn);
     els.spread.appendChild(li);
 
@@ -397,10 +408,12 @@
   function flipAll(faceUp) {
     const order = faceUp ? slots : slots.slice().reverse();
     if (reduced()) {
+      sfx('flip', { count: 1, gap: 0 });
       slots.forEach((s) => s.el.classList.toggle('is-up', faceUp));
       return Promise.resolve();
     }
     const stagger = faceUp ? 60 : 26;
+    sfx('flip', { count: order.length, gap: stagger / 1000 });
     order.forEach((s, k) => setTimeout(() => s.el.classList.toggle('is-up', faceUp), k * stagger));
     return wait((order.length - 1) * stagger + FLIP_MS + 40);
   }
@@ -411,6 +424,7 @@
     busy = true;
     if (els.deck.dataset.stage !== 'open') {
       setStage('open');
+      sfx('lid');
       room('setMood', 'open');
       await wait(reduced() ? 0 : 850);
       busy = false;
@@ -418,6 +432,7 @@
     }
     const keyboard = document.activeElement === els.deck && els.deck.matches(':focus-visible');
     setStage('out');
+    sfx('slide');
     await wait(reduced() ? 0 : 680);
     room('setMood', 'calm');
     await deal(keyboard);
@@ -436,6 +451,7 @@
     room('setState', 'dealt');
 
     if (!reduced()) {
+      sfx('deal', { count: total, gap: 0.075, land: 0.5 });
       const rects = slots.map((s) => s.el.getBoundingClientRect());
       await Promise.all(rects.map((r, i) => {
         const f = makeFlyer(r, i);
@@ -475,6 +491,7 @@
 
     if (!reduced()) {
       els.deck.classList.add('is-filling');
+      sfx('gather', { count: total, gap: 0.045 });
       const to = els.deckImg.parentElement.getBoundingClientRect();
       await Promise.all(rects.map((r, i) => {
         const f = makeFlyer(r, i);
@@ -489,6 +506,7 @@
     }
     // the deck slides back into the box and the lid closes
     setStage('closed', reduced());
+    sfx('shut', { delay: reduced() ? 0 : 0.85 });
     await wait(reduced() ? 0 : 950);
     busy = false;
     els.deck.focus({ preventScroll: true });
@@ -565,6 +583,13 @@
     return slots[i].el.getBoundingClientRect();
   }
 
+  // the Joker card: the lamp flickers, a low sound swells and the dealer grins
+  function jokerSeen() {
+    room('setJoker', 'open');
+    room('flicker');
+    sfx('joker');
+  }
+
   async function openCard(i) {
     if (busy || state !== 'dealt' || viewing) return;
     busy = true;
@@ -580,6 +605,8 @@
 
     fillViewer(i);
     els.vStatus.textContent = '';
+    sfx('open');
+    if (isJoker(i)) jokerSeen();
     root.classList.add('is-viewing', 'is-reading');
     els.viewer.showModal();
     room('setViewing', true);
@@ -607,6 +634,8 @@
     navToken++;
     root.classList.remove('is-reading');
     const i = current;
+    sfx('close');
+    if (isJoker(i)) room('setJoker', 'off');
 
     els.vCard.getAnimations().forEach((a) => a.cancel());
     els.vCard.style.transform = '';
@@ -654,6 +683,7 @@
     const token = ++navToken;
     const dist = Math.min(160, box.width * 0.4);
     const swing = (x) => 'translateX(' + x + 'px) rotate(' + (x * 0.015) + 'deg)';
+    sfx('turn');
 
     await animate(els.vCard, [
       { transform: swing(dx), opacity: 1 },
@@ -663,7 +693,9 @@
     if (token !== navToken || !viewing) return;
 
     slots[current].el.classList.remove('is-lifted');
+    if (isJoker(current) && !isJoker(j)) room('setJoker', 'off');
     current = j;
+    if (isJoker(j)) jokerSeen();
     slots[j].el.classList.add('is-lifted');
     fillViewer(j);
     markRead(j);

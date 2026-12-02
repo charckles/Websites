@@ -133,6 +133,23 @@ body::after {
 }
 
 .has-room .scene-shade { display: block; }
+
+/* floating dust and embers (ambience.js), above the room but behind the box and the cards */
+.dust {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.dust.is-ready { opacity: 1; }
+.dust.is-off { display: none; }
 .has-room .lasers { display: none; }
 .has-room body::after { display: none; }
 
@@ -168,6 +185,7 @@ body::after {
 
 .masthead {
   position: relative;
+  padding-inline: 50px;     /* keeps the title clear of the sound button */
   text-align: center;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.8);
 }
@@ -1005,6 +1023,22 @@ html.is-reading .table { opacity: 0; }
   transition: border-color 0.2s, box-shadow 0.2s, opacity 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* the sound button in the top corner (it scrolls away with the page, so it never covers a card) */
+.sound-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+}
+
+.sound-btn[hidden] { display: none; }
+.sound-btn .sound-on,
+.sound-btn[aria-pressed="true"] .sound-off { display: none; }
+.sound-btn[aria-pressed="true"] .sound-on { display: block; }
+.sound-btn[aria-pressed="true"] { border-color: rgba(255, 46, 67, 0.55); }
 
 .icon-btn svg {
   width: 22px;
