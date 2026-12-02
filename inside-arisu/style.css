@@ -260,6 +260,9 @@ body::after {
 .has-room .hint { color: var(--ink-soft); }
 
 .deck {
+  /* the angle the box rests at before the mouse moves (degrees, up/down and left/right) */
+  --rx: 9;
+  --ry: -16;
   position: relative;
   padding: 0;
   border: 0;
@@ -267,6 +270,8 @@ body::after {
   color: inherit;
   cursor: pointer;
   border-radius: 12px;
+  perspective: 900px;
+  perspective-origin: 50% 35%;
   transition: transform 0.3s var(--ease-out);
   -webkit-tap-highlight-color: transparent;
 }
@@ -277,38 +282,28 @@ body::after {
   .deck-zone { --deck-h: min(33svh, 300px, calc(52vw * var(--ratio))); }
 }
 
-.deck-face {
-  position: relative;
-  display: block;
-  height: var(--deck-h);
-  width: calc(var(--deck-h) / var(--ratio));
-  border-radius: calc(var(--deck-h) / var(--ratio) * var(--corner));
-  background: #1b1414;
-  /* stacked paper edges give the deck its thickness */
-  box-shadow:
-    0 1px 0 #d9d1c4, 0 2px 0 #7a7369, 0 3px 0 #d3cbbe, 0 4px 0 #6f685e,
-    0 5px 0 #cdc5b8, 0 6px 0 #625c53, 0 7px 0 #c6beb1, 0 8px 0 #514c45,
-    0 26px 44px rgba(0, 0, 0, 0.62), 0 10px 16px rgba(0, 0, 0, 0.4);
-}
+/* ------------------------------------------------------------ the card box, in 3D
 
-.deck-face img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: contain;
-  border-radius: inherit;
-}
-
-.deck.is-filling .deck-face { visibility: hidden; }
-
-/* ------------------------------------------------------------ the card box */
+   The box is built from flat panels placed in 3D space (front, back, two
+   sides, bottom and a lid hinged along the back top edge). The deck inside
+   has your card back on its front and stacked paper edges on its sides.
+   script.js turns the whole thing toward the mouse by setting --rx and --ry
+   (degrees) on the button. */
 
 .deck-zone {
   --deck-w: calc(var(--deck-h) / var(--ratio));
   --box-w: calc(var(--deck-w) * 1.12);
   --box-h: calc(var(--deck-h) * 1.05);
+  --box-d: calc(var(--box-w) * 0.3);       /* how deep the box is */
+  --deck-t: calc(var(--box-d) * 0.74);     /* how thick the deck is */
+  --flap-h: calc(var(--box-h) * 0.19);     /* the part of the lid that folds over the front */
+}
+
+.tilt {
+  position: relative;
+  display: block;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--rx) * 1deg)) rotateY(calc(var(--ry) * 1deg));
 }
 
 .box {
@@ -316,32 +311,49 @@ body::after {
   display: block;
   width: var(--box-w);
   height: var(--box-h);
+  transform-style: preserve-3d;
 }
 
-.box-inside,
-.box-front {
+.box-side {
   position: absolute;
-  inset: 0;
-  border-radius: 7px;
+  display: block;
   transition: opacity 0.3s ease 0.3s;
 }
 
-.box-inside {
-  z-index: 1;
+.box-back {
+  inset: 0;
+  border-radius: 5px;
+  transform: translateZ(calc(var(--box-d) / -2));
   background: linear-gradient(#0b0304, #1c070a);
-  box-shadow: 0 26px 44px rgba(0, 0, 0, 0.62), 0 10px 16px rgba(0, 0, 0, 0.45);
 }
 
-.box .deck-face {
-  position: absolute;
-  z-index: 2;
-  left: calc((var(--box-w) - var(--deck-w)) / 2);
-  bottom: calc(var(--deck-h) * 0.022);
+.box-left,
+.box-right {
+  top: 0;
+  width: var(--box-d);
+  height: var(--box-h);
+  border-radius: 3px;
+  background: linear-gradient(180deg, #4a1320 0%, #2d0a13 55%, #180409 100%);
+  box-shadow: inset 0 0 0 1px rgba(239, 233, 224, 0.17);
+}
+
+.box-left  { left: calc(var(--box-d) / -2); transform: rotateY(-90deg); }
+.box-right { left: calc(var(--box-w) - var(--box-d) / 2); transform: rotateY(90deg); }
+
+.box-bottom {
+  left: 0;
+  top: calc(var(--box-h) - var(--box-d) / 2);
+  width: var(--box-w);
+  height: var(--box-d);
+  background: #0d0305;
+  transform: rotateX(-90deg);
 }
 
 /* the front panel, with a thumb notch cut into the top */
 .box-front {
-  z-index: 3;
+  inset: 0;
+  border-radius: 5px;
+  transform: translateZ(calc(var(--box-d) / 2));
   display: grid;
   place-items: center;
   background:
@@ -356,57 +368,183 @@ body::after {
   mask: radial-gradient(circle at 50% 0, transparent calc(var(--box-w) * 0.13), #000 calc(var(--box-w) * 0.13 + 1px));
 }
 
+/* a soft shine from the lamp that slides across the front as the box turns */
+.box-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at calc(50% - var(--ry) * 2.4%) calc(26% - var(--rx) * 2%), rgba(255, 226, 200, 0.14), transparent 55%);
+  pointer-events: none;
+}
+
 .box-emblem {
   width: 56%;
   margin-top: 16%;
   filter: drop-shadow(0 0 6px rgba(255, 46, 67, 0.35));
 }
 
-/* the lid: hinged along the top edge */
-.box-lid {
+/* the shadow on the table, which slides as the box turns */
+.box-shadow {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 19%;
-  transform-origin: 50% 0;
+  left: 50%;
+  bottom: calc(var(--box-d) * -0.42);
+  width: calc(var(--box-w) * 1.3);
+  height: calc(var(--box-d) * 0.95);
+  transform: translateX(calc(-50% - var(--ry) * 1.3px));
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.42) 55%, transparent);
+  pointer-events: none;
+  transition: opacity 0.3s ease 0.3s;
+}
+
+/* ---- the deck */
+
+.box .deck-face {
+  position: absolute;
+  left: calc((var(--box-w) - var(--deck-w)) / 2);
+  bottom: calc(var(--deck-h) * 0.022);
+  width: var(--deck-w);
+  height: var(--deck-h);
   transform-style: preserve-3d;
 }
 
+.deck-front {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: calc(var(--deck-w) * var(--corner));
+  background: #1b1414;
+  transform: translateZ(calc(var(--deck-t) / 2));
+}
+
+.deck-front img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  border-radius: inherit;
+}
+
+/* the edges of the stacked cards */
+.deck-edge {
+  --r: calc(var(--deck-w) * var(--corner));
+  position: absolute;
+  display: block;
+}
+
+.deck-left,
+.deck-right {
+  top: var(--r);
+  width: var(--deck-t);
+  height: calc(var(--deck-h) - 2 * var(--r));
+  background: repeating-linear-gradient(90deg, #ddd5c8 0 1.5px, #a79f92 1.5px 3px);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35);
+}
+
+.deck-left  { left: calc(var(--deck-t) / -2); transform: rotateY(-90deg); }
+.deck-right { left: calc(var(--deck-w) - var(--deck-t) / 2); transform: rotateY(90deg); }
+
+.deck-top,
+.deck-bottom {
+  left: var(--r);
+  width: calc(var(--deck-w) - 2 * var(--r));
+  height: var(--deck-t);
+  background: repeating-linear-gradient(180deg, #e6dfd2 0 1.5px, #b0a89a 1.5px 3px);
+}
+
+.deck-top    { top: calc(var(--deck-t) / -2); transform: rotateX(90deg); }
+.deck-bottom { top: calc(var(--deck-h) - var(--deck-t) / 2); transform: rotateX(-90deg); background: repeating-linear-gradient(180deg, #6e685f 0 1.5px, #4f4a43 1.5px 3px); }
+
+.deck.is-filling .deck-face { visibility: hidden; }
+
+/* ---- the lid: hinged along the back top edge of the box */
+
+.box-lid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--box-w);
+  height: 0;
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--box-d) / -2)) rotateX(0deg);
+}
+
+.lid-top,
+.lid-top-in,
 .lid-out,
 .lid-in {
   position: absolute;
-  inset: 0;
+  display: block;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transition: opacity 0.3s ease 0.3s;
 }
 
+/* the top of the box */
+.lid-top,
+.lid-top-in {
+  left: 0;
+  top: calc(var(--box-d) / -2);
+  width: var(--box-w);
+  height: var(--box-d);
+}
+
+.lid-top {
+  transform: translateZ(calc(var(--box-d) / 2)) rotateX(90deg);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #3a0d16, #6a1a29);
+  box-shadow: inset 0 0 0 1px rgba(239, 233, 224, 0.18);
+}
+
+.lid-top-in {
+  transform: translateZ(calc(var(--box-d) / 2)) rotateX(-90deg);
+  background: #574837;
+}
+
+/* the flap that folds down over the front */
+.lid-flap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--box-w);
+  height: var(--flap-h);
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--box-d) + 1.5px));
+}
+
+.lid-out,
+.lid-in { inset: 0; }
+
 .lid-out {
-  border-radius: 7px 7px 3px 3px;
+  border-radius: 4px 4px 3px 3px;
   background: linear-gradient(180deg, #4c121c, #2c0a11);
-  box-shadow: inset 0 0 0 1px rgba(239, 233, 224, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.45), 0 3px 6px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(239, 233, 224, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
 }
 
 .lid-in {
-  border-radius: 3px 3px 7px 7px;
-  transform: rotateX(180deg);
-  background: linear-gradient(180deg, #8a7a62, #b3a385);
+  border-radius: 4px 4px 3px 3px;
+  transform: rotateY(180deg);
+  background: linear-gradient(180deg, #5f4f3c, #7d6b53);
 }
 
-/* the rounded tuck flap at the lid's free edge */
+/* the rounded tuck tab at the bottom of the flap */
 .lid-out::after,
 .lid-in::after {
   content: "";
   position: absolute;
   left: 50%;
+  top: 100%;
   width: calc(var(--box-w) * 0.3);
   height: calc(var(--box-w) * 0.14);
   transform: translateX(-50%);
-  background: inherit;
+  border-radius: 0 0 999px 999px;
 }
 
-.lid-out::after { top: 100%; border-radius: 0 0 999px 999px; background: #2c0a11; box-shadow: inset 0 -1px 0 rgba(239, 233, 224, 0.14); }
-.lid-in::after { bottom: 100%; border-radius: 999px 999px 0 0; background: #8a7a62; }
+.lid-out::after { background: #2c0a11; box-shadow: inset 0 -1px 0 rgba(239, 233, 224, 0.14); }
+.lid-in::after { background: #7d6b53; }
 
 /* closed: the deck slides in first, then the lid shuts */
 .deck[data-stage="closed"] .deck-face {
@@ -415,17 +553,19 @@ body::after {
 }
 
 .deck[data-stage="closed"] .box-lid {
-  z-index: 5;
-  transform: perspective(800px) rotateX(0deg);
-  transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.3, 1) 0.3s, z-index 0s linear 0.55s, opacity 0.3s ease;
+  transform: translateZ(calc(var(--box-d) / -2)) rotateX(0deg);
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1) 0.35s;
 }
 
-/* open: the lid flips back and the deck peeks out */
-.deck[data-stage="open"] .box-lid,
+/* open: the lid swings back and the deck peeks out */
+.deck[data-stage="open"] .box-lid {
+  transform: translateZ(calc(var(--box-d) / -2)) rotateX(150deg);
+  transition: transform 0.65s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
 .deck[data-stage="out"] .box-lid {
-  z-index: 0;
-  transform: perspective(800px) rotateX(-160deg);
-  transition: transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1), z-index 0s linear 0.2s, opacity 0.3s ease 0.3s;
+  transform: translateZ(calc(var(--box-d) / -2)) rotateX(196deg);
+  transition: transform 0.5s ease;
 }
 
 .deck[data-stage="open"] .deck-face {
@@ -446,14 +586,17 @@ body::after {
   transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
-.deck[data-stage="out"] .box-inside,
-.deck[data-stage="out"] .box-front,
-.deck[data-stage="out"] .box-lid { opacity: 0; }
+.deck[data-stage="out"] .box-side,
+.deck[data-stage="out"] .box-shadow,
+.deck[data-stage="out"] .lid-top,
+.deck[data-stage="out"] .lid-top-in,
+.deck[data-stage="out"] .lid-out,
+.deck[data-stage="out"] .lid-in { opacity: 0; }
 
 .deck[data-stage="out"] .reticle { opacity: 0; animation: none; }
 
-.deck[data-stage="closed"] .box-inside,
-.deck[data-stage="closed"] .box-front { transition: opacity 0.3s ease; }
+.deck[data-stage="closed"] .box-side,
+.deck[data-stage="closed"] .box-shadow { transition: opacity 0.3s ease; }
 
 .deck.no-anim,
 .deck.no-anim * { transition: none !important; }

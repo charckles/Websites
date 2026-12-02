@@ -4,7 +4,7 @@
 
 HSP3U final project ("Inside the Mind of a Fictional Character") by Charles Bian.
 An interactive deck of playing cards about Ryohei Arisu from *Alice in Borderland*, dealt by a
-joker in a dim 3D room: click the box to open it, click the deck to deal, click a card to read it.
+joker in a dim 3D room: click the box to open it (it turns to follow your mouse), click the deck to deal, click a card to read it.
 
 Plain HTML, CSS and JavaScript. No build step: open `inside-arisu/index.html` in a browser to preview.
 

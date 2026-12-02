@@ -139,18 +139,99 @@
     els.dealHint.style.visibility = els.deck.dataset.stage === 'out' ? 'hidden' : '';
   }
 
+  // The card box turns toward the mouse. It rests at the angle set in style.css
+  // (.deck --rx / --ry), sways slowly on touch screens, faces straight ahead while
+  // the cards come out, and keeps still when "reduce motion" is on.
+  const deckStyle = getComputedStyle(els.deck);
+  const REST = {
+    x: parseFloat(deckStyle.getPropertyValue('--rx')) || 9,
+    y: parseFloat(deckStyle.getPropertyValue('--ry')) || -16
+  };
+  const TURN_X = 15;   // how far it tips up and down (degrees)
+  const TURN_Y = 26;   // how far it turns left and right (degrees)
+  const tiltNow = { x: REST.x, y: REST.y, vx: 0, vy: 0 };
+  const tiltGoal = { x: REST.x, y: REST.y };
+  let pointer = null;   // where the mouse is, once it has moved
+  let tiltRaf = 0;
+  let tiltTime = 0;
+
+  const tiltLive = () => !reduced() && !els.deckZone.hidden && !document.hidden;
+  const swaying = () => touchFirst.matches && !pointer && els.deck.dataset.stage !== 'out';
+
+  function writeTilt() {
+    els.deck.style.setProperty('--rx', tiltNow.x.toFixed(2));
+    els.deck.style.setProperty('--ry', tiltNow.y.toFixed(2));
+  }
+
+  function aim() {
+    if (els.deck.dataset.stage === 'out') { tiltGoal.x = 0; tiltGoal.y = 0; return; }
+    if (!pointer || reduced()) { tiltGoal.x = REST.x; tiltGoal.y = REST.y; return; }
+    const r = els.deck.getBoundingClientRect();
+    const nx = (pointer.x - (r.left + r.width / 2)) / (r.width * 0.6);
+    const ny = (pointer.y - (r.top + r.height / 2)) / (r.height * 0.6);
+    tiltGoal.x = REST.x - TURN_X * Math.tanh(ny);
+    tiltGoal.y = TURN_Y * Math.tanh(nx);
+  }
+
+  function tiltStep(now) {
+    tiltRaf = 0;
+    if (!tiltLive()) { tiltTime = 0; return; }
+    const dt = tiltTime ? Math.min(0.05, (now - tiltTime) / 1000) : 1 / 60;
+    tiltTime = now;
+    if (swaying()) {
+      tiltGoal.x = REST.x + 4 * Math.sin(now / 1900);
+      tiltGoal.y = REST.y * Math.cos(now / 2600);
+    }
+    // a soft spring, so the box swings a little past and settles
+    tiltNow.vx += ((tiltGoal.x - tiltNow.x) * 70 - tiltNow.vx * 11) * dt;
+    tiltNow.vy += ((tiltGoal.y - tiltNow.y) * 70 - tiltNow.vy * 11) * dt;
+    tiltNow.x += tiltNow.vx * dt;
+    tiltNow.y += tiltNow.vy * dt;
+    writeTilt();
+    const settled = Math.abs(tiltGoal.x - tiltNow.x) + Math.abs(tiltGoal.y - tiltNow.y) < 0.03 &&
+      Math.abs(tiltNow.vx) + Math.abs(tiltNow.vy) < 0.05;
+    if (settled && !swaying()) { tiltTime = 0; return; }
+    tiltRaf = requestAnimationFrame(tiltStep);
+  }
+
+  function kickTilt() {
+    if (!tiltRaf && tiltLive()) tiltRaf = requestAnimationFrame(tiltStep);
+  }
+
+  function snapTilt() {
+    aim();
+    tiltNow.x = tiltGoal.x;
+    tiltNow.y = tiltGoal.y;
+    tiltNow.vx = tiltNow.vy = 0;
+    writeTilt();
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    pointer = { x: e.clientX, y: e.clientY };
+    if (!tiltLive()) return;
+    aim();
+    kickTilt();
+  }, { passive: true });
+  root.addEventListener('mouseleave', () => { pointer = null; aim(); kickTilt(); });
+  document.addEventListener('visibilitychange', kickTilt);
+  if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', () => { snapTilt(); kickTilt(); });
+
   // The card box: 'closed' (lid shut), 'open' (deck peeking out), 'out' (deck pulled out, box gone)
   function setStage(stage, instant) {
     if (instant) els.deck.classList.add('no-anim');
     els.deck.dataset.stage = stage;
     els.deck.setAttribute('aria-label', stage === 'open' ? L.deckButtonOpen : L.deckButton);
     updateHints();
+    if (instant || reduced()) snapTilt();
+    else { aim(); kickTilt(); }
     if (instant) {
       void els.deck.offsetWidth;
       els.deck.classList.remove('no-anim');
     }
   }
   setStage('closed', true);
+  kickTilt();
   if (touchFirst.addEventListener) touchFirst.addEventListener('change', updateHints);
 
   /* ---------- 3. Build the deck and the cards ---------- */

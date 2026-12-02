@@ -172,14 +172,26 @@ const SITE = {
     <section class="deck-zone" id="deck-zone">
       <button class="deck" id="deck" type="button" data-stage="closed">
         <span class="reticle" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <!-- the card box: inside wall, the deck, the front panel, the lid -->
+        <span class="box-shadow" aria-hidden="true"></span>
+        <!-- the card box in 3D: it turns toward the mouse (script.js, "tilt") -->
+        <span class="tilt" id="deck-tilt">
         <span class="box">
-          <span class="box-inside"></span>
+          <span class="box-side box-back"></span>
+          <span class="box-side box-bottom"></span>
+          <span class="box-side box-left"></span>
+          <span class="box-side box-right"></span>
+          <!-- the deck: your card back on the front, paper edges on the sides -->
           <span class="deck-face">
-            <img id="deck-img" alt="" draggable="false">
-            <span class="missing" aria-hidden="true"></span>
+            <span class="deck-edge deck-left"></span>
+            <span class="deck-edge deck-right"></span>
+            <span class="deck-edge deck-top"></span>
+            <span class="deck-edge deck-bottom"></span>
+            <span class="deck-front">
+              <img id="deck-img" alt="" draggable="false">
+              <span class="missing" aria-hidden="true"></span>
+            </span>
           </span>
-          <span class="box-front">
+          <span class="box-side box-front">
             <svg class="box-emblem" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
               <path d="M50 3 L93 50 L50 97 L7 50 Z" fill="none" stroke="#efe9e0" stroke-opacity=".5" stroke-width="1.4"/>
               <path d="M50 12 L84 50 L50 88 L16 50 Z" fill="none" stroke="#ff2e43" stroke-opacity=".75" stroke-width="1"/>
@@ -190,7 +202,13 @@ const SITE = {
               <circle cx="93" cy="50" r="2" fill="#efe9e0" fill-opacity=".6"/>
             </svg>
           </span>
-          <span class="box-lid"><span class="lid-out"></span><span class="lid-in"></span></span>
+          <!-- the lid is hinged along the back top edge -->
+          <span class="box-lid">
+            <span class="lid-top"></span>
+            <span class="lid-top-in"></span>
+            <span class="lid-flap"><span class="lid-out"></span><span class="lid-in"></span></span>
+          </span>
+        </span>
         </span>
       </button>
       <p class="hint" id="deal-hint"></p>
