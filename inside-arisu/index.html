@@ -23,78 +23,97 @@ const SITE = {
 
   // Your card images live in the "cards" folder.
   // To update a card, export it from Canva and save it over the old file with the SAME name.
-  cardBack: "cards/12.png",
+  cardBack: "cards/back.png",
 
   // One block per card, in the order they are dealt.
-  //   rank = small red label in the enlarged view ("" hides it)
-  //   name = the card's name
-  //   alt  = what a screen reader says for the image (describe what is on the card)
+  //   rank  = small red label in the enlarged view ("" hides it)
+  //   name  = the card's title
+  //   alt   = what a screen reader says for the image (describe what is on the card)
+  //   links = (optional) web links printed on the card as dot jots; they become
+  //           clickable when the card is enlarged. One address per line, in quote marks.
   cards: [
     {
       image: "cards/1.png",
-      rank:  "Ace of Hearts",
-      name:  "Inside the Mind of Ryohei Arisu",
-      alt:   "Ace of Hearts card titled “Inside the Mind of Ryohei Arisu”. Ryohei Arisu is the main character of Netflix's Alice in Borderland. He is an unemployed gamer pulled into the Borderland, a version of Tokyo where everyone must play deadly games to survive. In the Borderland, a card's suit tells you the type of game: Hearts are psychological, Clubs are teamwork, Diamonds are intelligence and Spades are physical. HSP3U psychological analysis by Charles Bian."
+      rank:  "Ace of Diamonds",
+      name:  "My Character: Ryohei Arisu",
+      alt:   "Ace of Diamonds card titled “My Character: Ryohei Arisu”, from Alice in Borderland. An unemployed gamer who is pulled into the Borderlands, a version of the world where everyone has to play deadly games in order to survive. Each card represents a game in a deck, which they need to fully complete to get back to the real world. Two photos of Arisu: a close-up of his face, and him playing a video game. His life before the Borderlands: always being compared to his successful older brother, and his only two friends in the real world are Karube and Chota. A photo of Arisu standing between Chota and Karube."
     },
     {
       image: "cards/2.png",
       rank:  "Seven of Hearts",
-      name:  "Diagnosis: PTSD",
-      alt:   "Seven of Hearts card titled “Diagnosis: PTSD”. PTSD is a mental health condition caused by living through or witnessing an extremely stressful or scary event. Arisu's PTSD starts in the Seven of Hearts game, Hide and Seek. His best friends Karube and Chota die so that he can survive, and he is the only survivor. His symptoms start right after and last through both seasons."
+      name:  "The Trauma",
+      alt:   "Seven of Hearts card titled “The Trauma”. A drawing of a brain labelled PTSD: a mental health condition caused by living through or witnessing an extremely stressful or scary event. The traumatic event: the Seven of Hearts game, a deadly game of hide-and-seek where Arisu's 2 best friends, Karube and Chota, choose to die so that he can live. Skulls for Chota and Karube and a beating heart for Arisu, above a photo of the three of them during the game."
     },
     {
       image: "cards/3.png",
-      rank:  "Two of Hearts",
-      name:  "Re-experiencing",
-      alt:   "Two of Hearts card titled “Re-experiencing”. Symptom: unwanted memories, flashbacks, nightmares and strong reactions to reminders. He sees the dead tagger's face when Shibuki approaches him. A box in a shop brings back memories of eating yakisoba with Karube and Chota. He remembers his father asking if killing people in games was fun."
+      rank:  "Ace of Hearts",
+      name:  "Symptoms",
+      alt:   "Ace of Hearts card titled “Symptoms”. PTSD is generally categorized into four distinct groups that persist for at least one month after a traumatic event. A checklist, each item with a drawing: re-experiencing symptoms; avoidance symptoms; negative changes in thinking and mood; changes in physical and emotional reactions (arousal and reactivity). Next to a clipboard: Arisu checks every box. Now let's see the evidence, one card at a time."
     },
     {
       image: "cards/4.png",
-      rank:  "Three of Hearts",
-      name:  "Avoidance",
-      alt:   "Three of Hearts card titled “Avoidance”. Symptom: avoiding thoughts, talk, places and people that remind you of the trauma. In the Queen of Hearts game, Mira offers him a version of events where the Borderland never happened. He is ready to quit and accept her story rather than face what really happened. Usagi stops him from taking the pills inside the illusion."
+      rank:  "Two of Hearts",
+      name:  "Re-experiencing",
+      alt:   "Two of Hearts card titled “Re-experiencing”. Re-experiencing symptoms include flashbacks, nightmares, intrusive memories, and strong emotional or physical reactions. Evidence, as a trigger and what comes back: Shibuki approaches him, and he sees an image of the dead tagger from the Game of Tag. A box on a shop shelf brings back memories of eating yakisoba with Karube and Chota. The deadly games bring back his father asking if killing people in games is fun. Course connection: classical conditioning. A neutral cue (like the box) got paired with loss, so now the cue alone brings the grief back."
     },
     {
       image: "cards/5.png",
-      rank:  "Four of Hearts",
-      name:  "Negative Thoughts and Mood",
-      alt:   "Four of Hearts card titled “Negative Thoughts and Mood”. Symptom: self-blame, guilt, shame and feeling numb or detached. After Hide and Seek he lies on the road, not eating, sleeping or showering. He ignores Usagi when she asks if he wants to survive. He blames himself for his friends' deaths and for the tagger's death."
+      rank:  "Three of Hearts",
+      name:  "Avoidance",
+      alt:   "Three of Hearts card titled “Avoidance”. Avoidance symptoms include trying not to think or talk about the traumatic event, and staying away from places, events, or objects associated with the experience. Evidence: he'd rather believe a lie than remember. In the Queen of Hearts game, Mira feeds him lies, explaining that the Borderland was never real, that Karube and Chota never died for him but just died in a car crash, and that he created the Borderlands in his mind as a coping mechanism. He tried to accept her story because then he'd never have to face that memory again. Later, during that same game, he almost takes pills to stop all the memories by killing himself. A photo of a hand reaching for pills on the floor."
     },
     {
       image: "cards/6.png",
-      rank:  "Five of Hearts",
-      name:  "Arousal and Reactivity",
-      alt:   "Five of Hearts card titled “Arousal and Reactivity”. Symptom: angry outbursts, reckless behaviour and trouble sleeping. He stops sleeping after Hide and Seek. He punches Niragi again and again for how he treated Usagi. He takes huge risks, like putting himself in front of Niragi's gun to shield Usagi."
+      rank:  "Four of Hearts",
+      name:  "Negative Thoughts and Mood",
+      alt:   "Four of Hearts card titled “Negative Thoughts and Mood”. This includes blaming oneself, ongoing guilt and shame, feeling numb or detached, and negative beliefs about oneself. Evidence, in two thought bubbles: “It's my fault she died.” After the game of tag, he blames himself for the horse-head tagger's death. “Why did I live instead of them?” Blaming the death of his friends on himself and wanting to kill himself. After the hide-and-seek game, where his best friends sacrifice themselves for Arisu, he just lies on the road for many days straight, not having eaten, slept, or showered."
     },
     {
       image: "cards/7.png",
-      rank:  "King of Spades",
-      name:  "Causes",
-      alt:   "King of Spades card titled “Causes”. Medical: he was already shut in and depressed before the Borderland. Psychodynamic: his wish to live clashes with his guilt for surviving. Behavioural: everyday cues get paired with the trauma and bring back the fear. Cognitive: he believes his friends' deaths were his fault. Socio-cultural: pressure to get a job, and constant comparison to his brother."
+      rank:  "Five of Hearts",
+      name:  "Arousal and reactivity",
+      alt:   "Five of Hearts card titled “Arousal and reactivity”. This includes angry outbursts, reckless behaviours, always being on guard, and trouble sleeping or concentrating. Evidence: he punches Niragi and keeps hitting him, enraged by how Niragi harassed Usagi, with a photo of Niragi leaning over Usagi. After his friends die, he also becomes extremely reckless, doing whatever it takes to find the creator of the Borderlands and the games, kill them and get revenge. An angry red face and a raised fist."
     },
     {
       image: "cards/8.png",
-      rank:  "King of Clubs",
-      name:  "Treatments",
-      alt:   "King of Clubs card titled “Treatments”. Exposure therapy: face the memories gradually and safely until they lose their power. Cognitive therapy: challenge the belief that he should have died instead. Medication: antidepressants like sertraline to help with mood and sleep. Group and family counselling: other survivors, and repairing things with his father and brother. Clubs games are won through teamwork, and so is recovery."
+      rank:  "King of Spades",
+      name:  "Causes",
+      alt:   "King of Spades card titled “Causes”. Risks stack up, from low to high risk: depression before the games, lost his only support, trauma after trauma, guilt for surviving. Medical view (body and genes): already depressed and shut in before the games, and a history of mental health problems raises the risk of PTSD. Psychodynamic view (an internal, unconscious conflict): his wish to live (id) clashes with his guilt for surviving (superego), as he kept asking why he lived instead of his friends. Cognitive view (how he thinks about things): he believes his friends' deaths were his fault, repeating “It's my fault it happened.” His dad saying he expected nothing from him planted that self-doubt early. Socio-cultural view (pressure from society): before being transported into the Borderlands, he is under a lot of pressure from his family to get a job, especially as he is compared to his successful brother."
     },
     {
       image: "cards/9.png",
-      rank:  "Queen of Hearts",
-      name:  "Sensation and Perception",
-      alt:   "Queen of Hearts card titled “Sensation and Perception”. Sensation is what the senses pick up. Perception is how the brain interprets it. In Mira's Queen of Hearts game, she never changes what Arisu sees or hears, only how he interprets it. She says the Borderland is in his head and she is his psychiatrist, and the garden turns into a hospital room. Top-down processing: his guilt makes him want to believe her, so his expectations override his senses. Bottom-up processing: Usagi hurts herself to prove she is real, and pain, blood and touch pull him back."
+      rank:  "King of Clubs",
+      name:  "Treatment",
+      alt:   "King of Clubs card titled “Treatment”. Exposure therapy: facing frightening memories and situations gradually and in a controlled manner, to break him out of the cycle of avoidance that reinforces fear and help him learn that his anxiety will naturally diminish. This would really help with his flashbacks and nightmares. Cognitive therapy: spot and challenge thinking patterns and stuck beliefs like “it's my fault” and “I should have died instead.” Medication: antidepressants such as sertraline and paroxetine could help by easing his depression and anxiety and helping with sleep. Group or family counselling: other survivors of games would help him realize he's not alone, which normalizes trauma symptoms and reduces shame. Additionally, family sessions could help replace judgment with empathy. Drawings of a pill bottle and a therapy session."
     },
     {
       image: "cards/10.png",
-      rank:  "Joker",
-      name:  "Memory",
-      alt:   "Joker card titled “Memory”. The Joker card appears in the final scene, right after everyone's memories are wiped. Sensory memory: a box in a shop, or touching Usagi's hand, sets off much bigger memories. Short-term memory: he holds rules, clues and other players' moves in mind during timed games. Long-term memory: Chota's last words, “live on for us,” keep him going, and his gaming knowledge helps him solve games. Identity: with no memory of the Borderland, he still asks Usagi, “Have we met somewhere?”"
+      rank:  "Queen of Hearts",
+      name:  "Sensation and Perception",
+      alt:   "Queen of Hearts card titled “Sensation and Perception”. Sensation: what you pick up from your senses. Perception: how your brain interprets it. Bottom-up processing starts with the small details from your senses and builds up to the big picture. Top-down processing starts with what you already know, expect or feel, and uses it to fill in the gaps. Mira's Queen of Hearts game shows that what Arisu perceives depends on what he is led to expect. A diagram. Top-down: Mira's lies that the Borderland is all in his head, that Karube and Chota died in a car accident, and that she's his psychiatrist, plus his own guilt. Sensation: the croquet garden and Mira's voice; what he sees and hears never changes. His brain decides what it all means. Perception: the croquet garden he is in starts turning into a hospital room, with Mira as his psychiatrist. Bottom-up: Arisu's lover Usagi cuts her own wrist, screaming that she's real. Pain, blood and touch pull him back into reality, breaking the illusion."
     },
     {
       image: "cards/11.png",
-      rank:  "Diamonds",
+      rank:  "Jack of Hearts",
+      name:  "Memory",
+      alt:   "Jack of Hearts card titled “Memory”. Sensory memory (lasts a couple of seconds) can trigger much bigger memories: when Arisu meets Usagi in the real world, touching Usagi's hands gives him déjà vu, even though he doesn't remember her anymore, and the box triggers memories of his best friends. Short-term memory (lasts about 20 seconds) keeps the rules, clues and other players' moves in mind during the games, and lets him make fast decisions and outsmart his competitors. Long-term memory drives most of his choices and identity: his episodic memory of Chota's last words, “live on for us,” becomes his reason to keep going and to find out more about what the Borderlands is. His memory of his father's hurtful comments shapes how he sees himself. He uses what he knows from gaming (semantic memory) to figure out how the deadly games in the Borderlands work. Memories of his friends' deaths also keep haunting him."
+    },
+    {
+      image: "cards/12.png",
+      rank:  "Joker",
       name:  "Sources",
-      alt:   "Diamonds card titled “Sources”. Centre for Addiction and Mental Health (CAMH), Posttraumatic Stress Disorder. Canadian Psychological Association, Psychology Works Fact Sheet: Post-Traumatic Stress Disorder. Mayo Clinic, PTSD: Symptoms and Causes, and Diagnosis and Treatment. National Institute of Mental Health, Post-Traumatic Stress Disorder. U.S. Department of Veterans Affairs, National Center for PTSD, PTSD and DSM-5. OpenStax, Psychology 2e, sections 5.1, 8.1, 8.3 and 15.6. Alice in Borderland (Netflix), Alice in Borderland Wiki, TV Guide, Netflix Tudum, The Review Geek, Ready Steady Cut and Looper."
+      alt:   "Joker card titled “Sources”, with JOKER spelled down two corners and a large pale four-pointed star in the middle. The sources are listed on the card as links.",
+      links: [
+        "https://www.ptsd.va.gov/professional/treat/essentials/dsm5_ptsd.asp",
+        "https://www.mayoclinic.org/diseases-conditions/post-traumatic-stress-disorder/symptoms-causes/syc-20355967",
+        "https://openstax.org/books/psychology-2e/pages/15-6-trauma-and-stressor-related-disorders",
+        "https://cpa.ca/psychology-works-fact-sheet-post-traumatic-stress-disorder/",
+        "https://www.camh.ca/en/health-info/mental-illness-and-addiction-index/posttraumatic-stress-disorder",
+        "https://www.mayoclinic.org/diseases-conditions/post-traumatic-stress-disorder/diagnosis-treatment/drc-20355973",
+        "https://neurodivergentcounselling.ca/blog/top-down-vs-bottom-up-processing-how-autistics-make-sense-of-the-world",
+        "https://aliceinborderland.fandom.com/wiki/Ryohei_Arisu_(Netflix)",
+        "https://looper.com/1283446/alice-in-borderlands-queen-of-hearts-character-and-game-explained"
+      ]
     }
   ],
 
@@ -118,17 +137,23 @@ const SITE = {
     sound:         "Sound"
   },
 
-  // Card corners are rounded like real playing cards.
-  // Change to false if your images already have their own rounded corners.
+  // Card corners are rounded to match your card images, so no white corner tips show.
+  // Leave this on, even if your images have see-through corners (it keeps the shadows round).
   roundCorners: true,
 
   // The 3D room behind the cards, with the joker dealer.
   // Change to false for a plain dark card table instead.
   dealerRoom: true,
 
-  // Sound (a low hum, a clock, card sounds, the joker's claws). It always starts OFF;
-  // visitors turn it on with the speaker button. Change to false to remove the button.
+  // Sound (a low hum, a clock, card sounds, the joker's claws), with a speaker button
+  // in the top corner to turn it on and off. Change to false to remove sound completely.
   sound: true,
+
+  // true  = sound is ON when the page opens. Browsers don't allow sound until the
+  //         visitor clicks, taps or presses a key, so it begins at their first click.
+  // false = sound starts OFF until the visitor presses the speaker button.
+  // (Either way, if a visitor presses the speaker button, the page remembers their choice.)
+  soundStartsOn: true,
 
   // Dust and embers floating in the air, behind the box and the cards.
   // Change to false to turn them off.
@@ -158,7 +183,7 @@ const SITE = {
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='2' width='20' height='28' rx='3' fill='%23efe9e0'/%3E%3Cpath d='M16 22s-6-3.7-6-8a3.2 3.2 0 0 1 6-1.6A3.2 3.2 0 0 1 22 14c0 4.3-6 8-6 8z' fill='%239e1b32'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora&family=UnifrakturMaguntia&display=swap">
 <link rel="stylesheet" href="style.css">
 <script src="scene.js" defer></script>
 <script src="ambience.js" defer></script>

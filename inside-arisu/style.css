@@ -21,7 +21,8 @@
   --button-bg: #0e1613;
 
   --ratio: 1.4;          /* card height / width; updated from the real images */
-  --corner: 0.045;       /* corner radius as a share of the card width */
+  --corner: 0.042;       /* corner radius of the card faces, as a share of the card width */
+  --corner-back: 0.069;  /* the card back has rounder corners */
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Baroque Text JF if it is available (Adobe Fonts or installed), otherwise a free blackletter */
@@ -34,7 +35,7 @@
   color-scheme: dark;
 }
 
-.square-corners { --corner: 0; }
+.square-corners { --corner: 0; --corner-back: 0; }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -430,7 +431,7 @@ body::after {
   position: absolute;
   inset: 0;
   display: block;
-  border-radius: calc(var(--deck-w) * var(--corner));
+  border-radius: calc(var(--deck-w) * var(--corner-back));
   background: #1b1414;
   transform: translateZ(calc(var(--deck-t) / 2));
 }
@@ -447,7 +448,7 @@ body::after {
 
 /* the edges of the stacked cards */
 .deck-edge {
-  --r: calc(var(--deck-w) * var(--corner));
+  --r: calc(var(--deck-w) * var(--corner-back));
   position: absolute;
   display: block;
 }
@@ -783,6 +784,7 @@ body::after {
   width: var(--cw);
   height: calc(var(--cw) * var(--ratio));
   --r: calc(var(--cw) * var(--corner));
+  --rb: calc(var(--cw) * var(--corner-back));
 }
 
 .slot:hover,
@@ -836,6 +838,7 @@ body::after {
 }
 
 .face-front { transform: rotateY(180deg); }
+.face-back { border-radius: var(--rb); }
 
 @media (hover: hover) {
   .card:hover { transform: translateY(-14px) rotate(0deg) scale(1.04); }
@@ -1087,6 +1090,73 @@ html.is-reading .table { opacity: 0; }
   object-fit: contain;
   -webkit-user-drag: none;
   user-select: none;
+}
+
+/* ---- web links printed on a card (the Joker "Sources" card)
+   Lora, the serif used on the cards, at the cards' text size (3.3% of the card width).
+   The box sits inside the red border and clear of the JOKER letters in the corners. */
+.face-front,
+.viewer-card { container-type: inline-size; }
+
+.card-links {
+  position: absolute;
+  left: 14.5%;
+  right: 14.5%;
+  top: 12.6%;
+  bottom: 6.4%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: "Lora", Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: 11px;
+  font-size: calc(3.3cqw * var(--fit, 1));
+  line-height: 1.25;
+  color: #141414;
+  text-align: left;
+  list-style: none;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* dot jots: a round bullet with the address hanging beside it */
+.card-link {
+  display: block;
+  position: relative;
+  margin: 0 0 0.35em;
+  padding-left: 1.1em;
+}
+
+.card-link:last-child { margin-bottom: 0; }
+
+.card-link::before {
+  content: "\2022";
+  position: absolute;
+  left: 0.2em;
+  top: 0;
+}
+
+.viewer-card .card-links {
+  pointer-events: auto;
+  user-select: text;
+}
+
+.card-links a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(184, 35, 44, 0.55);
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.14em;
+  -webkit-user-drag: none;
+}
+
+.card-links a:hover { color: #b8232c; text-decoration-color: currentColor; }
+
+.card-links a:focus-visible {
+  outline: 2px solid #b8232c;
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 /* phones: the card fills the width, buttons move under it */

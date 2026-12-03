@@ -35,7 +35,7 @@
     next: 'Next card',
     close: 'Close'
   }, cfg.labels || {});
-  const backSrc = cfg.cardBack || 'cards/12.png';
+  const backSrc = cfg.cardBack || 'cards/back.png';
 
   /* ---------- 1. Handy bits ---------- */
 
@@ -61,6 +61,9 @@
   const fill = (text, values) => String(text).replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m));
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const tilt = (i) => TILTS[i % TILTS.length];
+  // corner radius as a share of the card width (style.css: --corner for faces, --corner-back for the back)
+  const corner = (name) => (root.classList.contains('square-corners') ? 0
+    : parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0);
 
   // Web Animations helper: resolves when done, even if cancelled. Skipped with reduce motion.
   function animate(el, keyframes, options) {
@@ -254,6 +257,81 @@
   els.deckImg.addEventListener('load', () => setRatio(els.deckImg));
   if (els.deckImg.complete) setRatio(els.deckImg);
 
+  // Web links on a card (the Sources card). On the small card they are printed text
+  // (a link can't sit inside a button); on the enlarged card they are real links.
+  function linkAddress(entry) {
+    let url = String((entry && entry.url) || entry || '').trim();
+    if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url.replace(/^\/+/, '');
+    return url;
+  }
+
+  // long web addresses may wrap after a / ? = or &, or before a - or _
+  // (so a hyphen at the end of a line is never mistaken for a word break)
+  function wrappable(text) {
+    const frag = document.createDocumentFragment();
+    const after = '/?=&';
+    const before = '-_';
+    const from = text.indexOf('://') + 3;   // never right after "https://"
+    let chunk = '';
+    for (let k = 0; k < text.length; k++) {
+      const ch = text[k];
+      if (k > from && before.includes(ch) && chunk && !after.includes(text[k - 1])) {
+        frag.append(chunk, document.createElement('wbr'));
+        chunk = '';
+      }
+      chunk += ch;
+      if (k > from && after.includes(ch) && k < text.length - 1 && !(after + before).includes(text[k + 1])) {
+        frag.append(chunk, document.createElement('wbr'));
+        chunk = '';
+      }
+    }
+    frag.append(chunk);
+    return frag;
+  }
+
+  function buildLinks(card, live) {
+    const list = document.createElement(live ? 'ul' : 'span');
+    list.className = 'card-links';
+    if (live) {
+      list.setAttribute('role', 'list');   // keeps it a list for screen readers without the default bullets
+      list.setAttribute('aria-label', card.name || '');
+    }
+    else list.setAttribute('aria-hidden', 'true');
+    card.links.forEach((entry) => {
+      const url = linkAddress(entry);
+      if (!url) return;
+      const text = (entry && entry.text) || String(entry.url || entry).trim();
+      const item = document.createElement(live ? 'li' : 'span');
+      item.className = 'card-link';
+      if (live) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.draggable = false;
+        a.appendChild(wrappable(text));
+        item.appendChild(a);
+      } else {
+        item.appendChild(wrappable(text));
+      }
+      list.appendChild(item);
+    });
+    return list;
+  }
+
+  const hasLinks = (card) => Array.isArray(card.links) && card.links.length > 0;
+
+  // shrink the text a little if a long list doesn't fit on the card
+  function fitLinks(list) {
+    if (!list || !list.clientHeight) return;
+    let k = 1;
+    list.style.setProperty('--fit', '1');
+    for (let n = 0; n < 14 && list.scrollHeight > list.clientHeight + 1; n++) {
+      k *= 0.95;
+      list.style.setProperty('--fit', k.toFixed(3));
+    }
+  }
+
   const read = new Set();
   const pips = [];
 
@@ -279,6 +357,7 @@
     watchImage(back, back.parentElement, backSrc);
     watchImage(front, front.parentElement, card.image);
     front.addEventListener('load', () => { if (i === 0 && !els.deckImg.naturalWidth) setRatio(front); });
+    if (hasLinks(card)) front.parentElement.appendChild(buildLinks(card, false));
 
     btn.addEventListener('click', () => openCard(i));
     if (isJoker(i)) {
@@ -328,13 +407,14 @@
 
   /* ---------- 4. Lay the cards out so they fit the table ---------- */
 
-  const COLUMN_CHOICES = [3, 4, 6, 11];
+  const COLUMN_CHOICES = [3, 4, 6, 12];   // 12 cards: 4 rows of 3, 3 of 4, 2 of 6 or 1 of 12
 
   function layoutSpread() {
     if (els.spreadZone.hidden) return;
     // twice: the toolbar can wrap onto two lines once the width changes, which moves the cards down
     layoutPass();
     layoutPass();
+    els.spread.querySelectorAll('.card-links').forEach(fitLinks);
   }
 
   function layoutPass() {
@@ -395,8 +475,7 @@
     f.style.width = rect.width + 'px';
     f.style.height = rect.height + 'px';
     f.style.zIndex = String(100 - i);
-    f.style.borderRadius = getComputedStyle(root).getPropertyValue('--corner').trim() === '0'
-      ? '0' : (rect.width * 0.045) + 'px';
+    f.style.borderRadius = (rect.width * corner('--corner-back')) + 'px';
     const img = document.createElement('img');
     img.src = backSrc;
     img.alt = '';
@@ -545,8 +624,9 @@
     s.top = box.top + 'px';
     s.width = w + 'px';
     s.height = h + 'px';
-    s.setProperty('--vr', (cfg.roundCorners === false ? 0 : w * 0.045) + 'px');
+    s.setProperty('--vr', (w * corner('--corner')) + 'px');
     els.viewer.style.setProperty('--side', box.left + 'px');
+    fitLinks(els.vCard.querySelector('.card-links'));
     return box;
   }
 
@@ -558,6 +638,9 @@
     els.vRank.textContent = c.rank || '';
     els.vRank.hidden = !c.rank;
     els.vName.textContent = c.name || '';
+    const oldLinks = els.vCard.querySelector('.card-links');
+    if (oldLinks) oldLinks.remove();
+    if (hasLinks(c)) els.vCard.appendChild(buildLinks(c, true));
     els.vCount.textContent = (i + 1) + ' / ' + total;
     els.prev.setAttribute('aria-disabled', String(i === 0));
     els.next.setAttribute('aria-disabled', String(i === total - 1));
@@ -760,7 +843,7 @@
   }
 
   els.viewer.addEventListener('click', (e) => {
-    if (swallowClick) { swallowClick = false; return; }
+    if (swallowClick) { swallowClick = false; e.preventDefault(); return; }
     if (e.target.closest('.viewer-card, button')) return;
     closeViewer();
   });
@@ -817,7 +900,11 @@
   if (document.fonts) {
     if (document.fonts.ready) document.fonts.ready.then(layoutSpread);
     if (document.fonts.addEventListener) {
-      document.fonts.addEventListener('loadingdone', () => { layoutSpread(); room('refresh'); });
+      document.fonts.addEventListener('loadingdone', () => {
+        layoutSpread();
+        if (viewing && !closing) fitViewerCard();
+        room('refresh');
+      });
     }
   }
 })();

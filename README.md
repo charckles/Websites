@@ -15,7 +15,7 @@ inside-arisu/
   script.js    ← dealing, flipping, the enlarged view
   scene.js     ← the 3D room with the joker dealer, drawn in code (no images)
   ambience.js  ← sound (made in code, no sound files) and the floating dust
-  cards/       ← 1.png … 11.png are the card faces, 12.png is the card back
+  cards/       ← 1.png … 12.png are the card faces, back.png is the card back
 ```
 
 ### Change the words
@@ -24,33 +24,48 @@ Open `inside-arisu/index.html`. Everything you can read on the page (title, name
 screen-reader descriptions, button labels) is in the **EDIT YOUR TEXT HERE** box at the top.
 The same box has these switches (set any of them to `false`):
 
-- `roundCorners`: rounded card corners
+- `roundCorners`: rounded card corners, matched to the corners of your card images
 - `dealerRoom`: the 3D room (`false` gives a plain dark table)
-- `sound`: the speaker button in the top corner. Sound always starts off for a new visitor.
+- `sound`: sound and the speaker button in the top corner
+- `soundStartsOn`: sound is on when the page opens. Browsers block sound until the visitor
+  clicks, taps or presses a key, so it starts at their first click (usually on the card box).
+  If a visitor presses the speaker button, the page remembers their choice on that computer.
 - `floatingDust`: dust and embers floating behind the box and the cards
 
-The joker grins at any card whose `rank` or `name` contains the word "Joker"; opening it makes
-the lamp flicker. If nobody touches anything for about 14 seconds, he drums his claws.
+**Links on a card:** a card can have a `links` list (the Joker "Sources" card does). The
+addresses are printed on the card as dot jots in Lora, the serif font on the cards, at the cards'
+text size. On the enlarged card they are real links that open in a new tab. To add or remove a
+source, add or remove a line in that list. If the list gets too long for the card, the text
+shrinks a little to fit.
+
+The joker grins at any card whose `rank` or `name` contains the word "Joker" (the Sources card);
+opening it makes the lamp flicker. If nobody touches anything for about 14 seconds, he drums his claws.
 
 **Font:** the page is set in Baroque Text JF, a paid font from Adobe Fonts. To show it online,
 add it to a web project in Adobe Fonts and paste the project ID into `adobeFontsProject` in the
-edit box. Until then the page uses UnifrakturMaguntia, a free blackletter font that looks similar. Keep the quote marks and commas. If the page says "The cards could not be dealt", a quote mark
-or comma in that box went missing.
+edit box. Until then the page uses UnifrakturMaguntia, a free blackletter font that looks similar.
 
-### Swap in your Canva cards
+When you edit the box, keep the quote marks and commas. If the page says "The cards could not be
+dealt", a quote mark or comma in that box went missing.
 
-1. In Canva, make each card fill the whole page (no black border around it). The site adds
-   the rounded corners, the shadow and the table.
-2. Export as PNG and save the files over the placeholders in `inside-arisu/cards/` with exactly
-   the same names: `1.png` to `11.png` for the faces and `12.png` for the back.
-   Use a lowercase `.png`: online, `1.PNG` and `1.png` are different files.
-3. Reload the page. If a card shows "cards/5.png was not found", that file name doesn't match.
-4. If a card's words changed, update its `alt` text in the edit box so screen readers say the same thing.
+### Update a card
 
-All cards should be the same shape (1000 × 1400 is what the placeholders use).
-The site reads the shape from your images, so no code needs to change.
+The cards are Canva exports, 1000 × 1400. Their white corner tips have been made see-through,
+so the PNGs have real rounded corners.
 
-Reading progress (the "x of 11 read" counter) starts fresh each time the page is loaded.
+1. Export the card from Canva as PNG and save it over the old file in `inside-arisu/cards/` with
+   exactly the same name: `1.png` to `12.png` for the faces (in dealing order) and `back.png`
+   for the back. Use a lowercase `.png`: online, `1.PNG` and `1.png` are different files.
+2. Reload the page. If a card shows "cards/5.png was not found", that file name doesn't match.
+3. If a card's words changed, update its `name` and `alt` text in the edit box so the title and
+   what screen readers say still match the card.
+
+A fresh Canva export has white corner tips again. You don't need to fix them: the site rounds the
+corners to match the card (`--corner` for the faces and `--corner-back` for the back, near the top
+of `style.css`). All cards should be the same shape; the site reads the shape from your images,
+so no code needs to change.
+
+Reading progress (the "x of 12 read" counter) starts fresh each time the page is loaded.
 
 ### Put it online
 

@@ -1,8 +1,10 @@
 /* Ambience for "Inside the Mind of Ryohei Arisu"
 
    1. Sound, made in code with the browser's Web Audio API (no sound files).
-      It starts OFF. The speaker button in the top corner turns it on and off,
-      and the page remembers the choice on that computer.
+      It is ON when the page opens (soundStartsOn in index.html), but browsers
+      only allow sound after the visitor clicks, taps or presses a key, so it
+      starts at that first click. The speaker button in the top corner turns it
+      on and off, and the page remembers that choice on that computer.
    2. Floating dust and embers, drawn on their own layer BEHIND the box and the
       cards, so they never sit on top of your card designs.
 
@@ -24,9 +26,11 @@
   const AC = window.AudioContext || window.webkitAudioContext;
   let ac = null, master = null, fx = null, bed = null, buzzGain = null;
   let whiteBuf = null, brownBuf = null, tickTimer = 0;
-  let wanted = false;        // the person turned sound on
+  let wanted = false;        // sound should be on (by default, or the visitor turned it on)
+  let tryingSince = 0;       // when the sound last tried to start
   const remember = (v) => { try { localStorage.setItem('arisu-sound', v ? 'on' : 'off'); } catch (e) { /* private window */ } };
-  const recalled = () => { try { return localStorage.getItem('arisu-sound') === 'on'; } catch (e) { return false; } };
+  // 'on', 'off', or null if this visitor never pressed the button
+  const recalled = () => { try { const v = localStorage.getItem('arisu-sound'); return v === 'on' || v === 'off' ? v : null; } catch (e) { return null; } };
 
   if (button && (site.sound === false || !AC)) button.hidden = true;
   const soundAllowed = button && !button.hidden;
@@ -79,7 +83,7 @@
   // the background: a low room rumble, a dark drone, the lamp's buzz and a slow clock
   function buildBed() {
     bed = ac.createGain();
-    bed.gain.value = 0.35;
+    bed.gain.value = 0.0001;   // fades in when the sound starts
     bed.connect(master);
 
     const rumble = ac.createBufferSource();
@@ -162,21 +166,41 @@
     master.gain.exponentialRampToValueAtTime(Math.max(0.0001, level), now + seconds);
   }
 
-  function setSound(on) {
+  // card sounds come in right away; the background hum fades in under them
+  function fadeIn() {
+    const now = ac.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.linearRampToValueAtTime(0.8, now + 0.06);
+    bed.gain.cancelScheduledValues(now);
+    bed.gain.setValueAtTime(Math.max(0.0001, bed.gain.value), now);
+    bed.gain.exponentialRampToValueAtTime(0.35, now + 1.8);
+  }
+
+  // byVisitor: the speaker button was pressed, so remember the choice
+  function setSound(on, byVisitor) {
     wanted = on;
     if (button) button.setAttribute('aria-pressed', on ? 'true' : 'false');
-    remember(on);
+    if (byVisitor) remember(on);
     if (on) {
       if (!startAudio()) return;
       if (document.hidden) return;
-      ac.resume().then(() => fadeTo(0.8, 1.2)).catch(() => {});
+      if (ac.state !== 'running') {
+        tryingSince = performance.now();
+        ac.resume().catch(() => {});
+      }
+      fadeIn();
     } else if (ac) {
       fadeTo(0.0001, 0.25);
+      bed.gain.setTargetAtTime(0.0001, ac.currentTime + 0.25, 0.02);
       setTimeout(() => { if (!wanted && ac) ac.suspend(); }, 300);
     }
   }
 
   const playing = () => wanted && ac && ac.state === 'running';
+  // also true for a moment while the sound is starting, so the very first card sound isn't lost
+  const ready = () => wanted && ac && !document.hidden &&
+    (ac.state === 'running' || (ac.state === 'suspended' && performance.now() - tryingSince < 600));
 
   // the sounds the page asks for (script.js calls window.Ambience.play)
   const SOUNDS = {
@@ -255,7 +279,7 @@
   };
 
   function play(name, options) {
-    if (!playing() || !SOUNDS[name]) return;
+    if (!ready() || !SOUNDS[name]) return;
     const o = options || {};
     SOUNDS[name](ac.currentTime + 0.01 + (o.delay || 0), o);
   }
@@ -278,23 +302,26 @@
 
   if (soundAllowed) {
     button.setAttribute('aria-label', labels.sound);
-    button.setAttribute('aria-pressed', 'false');
-    // (if sound is meant to be on but hasn't been able to start yet, a click starts it)
-    button.addEventListener('click', () => setSound(!(wanted && playing())));
-    // if sound was on last time, it starts again at the first click or key press
-    // (browsers only allow sound after the person does something)
-    if (recalled()) {
-      wanted = true;
-      button.setAttribute('aria-pressed', 'true');
-      const kick = (e) => {
-        if (button.contains(e.target)) return;   // the button's own click handles itself
-        window.removeEventListener('pointerdown', kick, true);
-        window.removeEventListener('keydown', kick, true);
-        if (wanted) setSound(true);
-      };
-      window.addEventListener('pointerdown', kick, true);
-      window.addEventListener('keydown', kick, true);
+    // the button shows what the visitor will get: on, unless they turned it off before
+    const choice = recalled();
+    wanted = choice ? choice === 'on' : site.soundStartsOn !== false;
+    button.setAttribute('aria-pressed', wanted ? 'true' : 'false');
+    button.addEventListener('click', () => setSound(!wanted, true));
+
+    // Browsers block sound until the visitor clicks, taps or presses a key, so the
+    // sound starts at the first one. (Phones only count the END of a tap, hence the
+    // list of events, and it keeps listening until the sound is really running.)
+    const STARTERS = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'];
+    const stopListening = () => STARTERS.forEach((n) => window.removeEventListener(n, kick, true));
+    function kick(e) {
+      if (button.contains(e.target)) return;   // the button handles its own clicks
+      if (!wanted) { stopListening(); return; }
+      if (ac && ac.state === 'running') { stopListening(); return; }
+      setSound(true, false);
+      if (ac && ac.state === 'running') stopListening();
+      else if (ac) ac.resume().then(() => { if (ac.state === 'running') stopListening(); }).catch(() => {});
     }
+    if (wanted) STARTERS.forEach((n) => window.addEventListener(n, kick, true));
     document.addEventListener('visibilitychange', () => {
       if (!ac) return;
       if (document.hidden) ac.suspend();
