@@ -118,6 +118,34 @@
     }
   };
 
+  // A head carved ring by ring, from the crown down to the chin, so it can have hard edges
+  // (cheekbones, a V-shaped jaw, a pointed chin) instead of being a smooth egg.
+  // Each ring: [v, y, wide, deep, fwd, ridge]
+  //   v     where the ring sits on the face painting (1 = top, -1 = chin), as on a sphere
+  //   y     height (in units of ry), wide / deep = ring size (units of rx / rz)
+  //   fwd   moves the whole ring toward the viewer, ridge pushes only the middle of the
+  //         front forward (a sharp crease down the face). The face looks toward -z.
+  Mesh.prototype.carve = function (cx, cy, cz, rx, ry, rz, rings, nu, mat, uvf) {
+    const base = this.v.length / 5, nv = rings.length - 1;
+    rings.forEach(([v, y, wide, deep, fwd, ridge]) => {
+      const sv = Math.sqrt(Math.max(0, 1 - v * v));
+      for (let i = 0; i <= nu; i++) {
+        const ph = 2 * Math.PI * i / nu, sx = Math.sin(ph), sz = -Math.cos(ph);
+        let z = sz * deep * rz - (fwd || 0) * rz;
+        if (sz < 0 && ridge) z -= ridge * rz * Math.pow(-sz, 8);
+        const uv = uvf ? uvf(sx * sv, v, sz * sv) : [i / nu, v];
+        this.vert(cx + sx * wide * rx, cy + y * ry, cz + z, uv[0], uv[1]);
+      }
+    });
+    for (let j = 0; j < nv; j++) {
+      for (let i = 0; i < nu; i++) {
+        const a = base + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+        if (j > 0) this.tri(a, b, d, mat);
+        if (j < nv - 1) this.tri(a, d, c, mat);
+      }
+    }
+  };
+
   // a tube along a path; each radius is a number or [across, deep]
   Mesh.prototype.tube = function (path, radii, sides, mat, ref, caps) {
     const n = path.length, base = this.v.length / 5, R = ref || [0, 0, 1];
@@ -272,7 +300,23 @@
   // the head: a cracked white mask under a drooping three-pointed jester's hat
   const headMesh = new Mesh();
   const hy = HEAD[1], hz = HEAD[2];
-  headMesh.ellipsoid(HEAD[0], hy, hz, 0.125, 0.175, 0.135, 14, 10, MASK, (lx, ly, lz) => (lz < 0.3 ? [lx, ly] : [5, 5]));
+  // a gaunt, sharp face: high cheekbones that stick out past the hat, hollow cheeks,
+  // a V-shaped jaw and a long pointed chin that juts forward over the collar
+  headMesh.carve(HEAD[0], hy, hz, 0.125, 0.175, 0.135, [
+    //  v      y      wide  deep  fwd    ridge
+    [1.00,  1.00,  0.00, 0.00, 0.00, 0],      // crown (under the hat)
+    [0.82,  0.84,  0.55, 0.58, 0.00, 0],
+    [0.55,  0.58,  0.86, 0.88, 0.00, 0],
+    [0.32,  0.33,  0.97, 0.98, 0.05, 0.10],   // brow ridge
+    [0.16,  0.15,  0.98, 0.92, 0.00, 0.12],   // eyes, set back under the brow
+    [0.00, -0.02,  1.16, 0.96, 0.02, 0.14],   // cheekbones: the widest, sharpest ring
+    [-0.20, -0.22, 0.92, 0.88, 0.06, 0.16],
+    [-0.42, -0.46, 0.70, 0.82, 0.12, 0.18],   // hollow cheeks
+    [-0.62, -0.70, 0.50, 0.70, 0.24, 0.20],   // jaw
+    [-0.80, -0.94, 0.30, 0.48, 0.44, 0.20],
+    [-0.93, -1.14, 0.13, 0.26, 0.70, 0.14],
+    [-1.00, -1.32, 0.00, 0.00, 1.12, 0]       // the point of the chin, hooked forward
+  ], 16, MASK, (lx, ly, lz) => (lz < 0.3 ? [lx, ly] : [5, 5]));
   headMesh.ellipsoid(0, hy + 0.09, hz + 0.01, 0.138, 0.11, 0.148, 12, 6, HAT_DARK);
   headMesh.tube([[0, hy + 0.05, hz], [0, hy + 0.11, hz]], [0.132, 0.137], 14, HAT_RED, [0, 0, 1], false);
   const horns = [
